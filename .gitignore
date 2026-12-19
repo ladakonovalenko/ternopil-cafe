@@ -27,3 +27,7 @@ ml/.venv/
 # Demo (synthetic) data and personal study notes — never committed
 ml/data_demo/
 ml/STUDY_GUIDE.md
+
+# Python virtual environments
+.venv/
+venv/
