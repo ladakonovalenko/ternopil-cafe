@@ -2,7 +2,7 @@ import os
 
 from fastapi import FastAPI, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
-from app.routers import venues, reviews, search, analytics
+from app.routers import venues, reviews, search, semantic, analytics
 from app.routers.venues import check_admin
 
 # Vercel сам виставляє VERCEL_ENV=production/preview/development — за цим
@@ -34,6 +34,7 @@ app.add_middleware(
 app.include_router(venues.router)
 app.include_router(reviews.router)
 app.include_router(search.router)
+app.include_router(semantic.router)  # GET /search/semantic — 404, поки SEMANTIC_SEARCH_ENABLED не ввімкнено
 app.include_router(analytics.router)
 
 
