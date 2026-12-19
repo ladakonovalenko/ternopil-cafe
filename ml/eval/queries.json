@@ -1,0 +1,20 @@
+{
+  "_readme": "Silver-standard relevance for recall@k. A venue is relevant to a query if it satisfies ALL conditions; inside one condition the listed fields are OR-ed (category / tags / district / price_level / desc_contains = lowercase substrings of the description). Rules come from structured fields, NOT from human judgement of the best answer, so treat the scores as optimistic and review the rules by hand. Queries with fewer than 2 relevant venues are dropped automatically. No personal data here.",
+  "queries": [
+    {"query": "де смачно поїсти італійської кухні", "all": [{"tags": ["італійська кухня", "паста", "піца"], "desc_contains": ["італійськ", "паст"]}]},
+    {"query": "щось солодке до кави: тістечка, десерти", "all": [{"tags": ["десерти", "випічка"], "desc_contains": ["тістечк", "десерт", "випіч", "торт"]}]},
+    {"query": "випити коктейль увечері", "all": [{"tags": ["коктейлі"], "category": ["бар"]}]},
+    {"query": "суші або японська кухня", "all": [{"tags": ["суші"], "desc_contains": ["японськ", "суші"]}]},
+    {"query": "українська домашня їжа, борщ", "all": [{"tags": ["українська кухня"], "desc_contains": ["борщ", "українськ", "домашн"]}]},
+    {"query": "куди піти з маленькою дитиною", "all": [{"tags": ["з дітьми"], "desc_contains": ["дитяч", "діт"]}]},
+    {"query": "посидіти на свіжому повітрі влітку", "all": [{"tags": ["літня тераса"], "desc_contains": ["терас"]}]},
+    {"query": "пиво і закуски з друзями", "all": [{"tags": ["пиво"], "desc_contains": ["пив"]}]},
+    {"query": "спокійне місце для розмови", "all": [{"tags": ["затишно", "тихо"], "desc_contains": ["затишн", "тих", "спокійн"]}]},
+    {"query": "недорога кава", "all": [{"price_level": ["$"]}, {"tags": ["кава"], "category": ["кав'ярня"]}]},
+    {"query": "піца в центрі міста", "all": [{"district": ["Центр"]}, {"tags": ["піца"], "desc_contains": ["піц"]}]},
+    {"query": "ресторан грузинської кухні", "all": [{"tags": ["грузинська кухня"], "desc_contains": ["грузинськ"]}]},
+    {"query": "келих вина до м'яса", "all": [{"tags": ["вино", "м'ясо"], "desc_contains": ["вин", "м'яс", "стейк"]}]},
+    {"query": "можна прийти з собакою", "all": [{"tags": ["pet-friendly"], "desc_contains": ["тварин", "собак", "песик", "pet"]}]},
+    {"query": "заклад для туристів з англійським меню", "all": [{"desc_contains": ["англомовн", "турист", "англійськ"]}]}
+  ]
+}

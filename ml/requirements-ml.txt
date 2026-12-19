@@ -1,0 +1,29 @@
+# Залежності ТІЛЬКИ для ml/ (аналіз даних, ноутбуки, експорт).
+# Навмисно окремо від backend/requirements.txt — бекенд деплоїться на Vercel,
+# і pandas/scikit-learn/jupyter там не потрібні (роздули б розмір функції).
+# Мінімальні версії, а не жорсткі піни: це навчальне середовище, не продакшн.
+
+# --- дані та ML ---
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+pyarrow>=16            # Parquet (кеш ембедингів у Фазі 3)
+
+# --- Gemini (ембединги; та сама версія, що й у backend/requirements.txt) ---
+google-genai==2.18.0
+
+# --- tests only: real pgvector integration test talks to Postgres through asyncpg, like the API does ---
+asyncpg==0.31.0
+
+# --- візуалізація та ноутбуки ---
+matplotlib>=3.9
+seaborn>=0.13
+jupyterlab>=4.2
+ipykernel>=6.29
+
+# --- доступ до БД (скрипти експорту; бекенд використовує asyncpg) ---
+psycopg[binary]>=3.2
+python-dotenv>=1.2.2   # >=1.2.2: у 1.0.1 відома CVE (set_key/unset_key і симлінки)
+
+# --- тести скриптів ---
+pytest>=8.0
