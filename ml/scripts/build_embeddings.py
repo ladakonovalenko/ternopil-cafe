@@ -196,12 +196,23 @@ def main() -> None:
                 sys.exit("Cancelled.")
             from google import genai
 
+            import budget
+
+            try:
+                budget.check(n_req)             # persistent cap for the whole dev-run (default 300)
+            except budget.BudgetExceeded as e:
+                sys.exit(str(e))
             client = genai.Client(api_key=api_key)
-            vectors = embed_texts(
-                client, [t for _, t, _ in plan.to_embed], task_type=et.TASK_DOCUMENT,
-                model=et.EMBEDDING_MODEL, dims=et.EMBEDDING_DIMENSIONS,
-                batch_size=args.batch_size, sleep=args.sleep, max_requests=args.max_requests,
-            )
+            counter = {"requests": 0}
+            try:
+                vectors = embed_texts(
+                    client, [t for _, t, _ in plan.to_embed], task_type=et.TASK_DOCUMENT,
+                    model=et.EMBEDDING_MODEL, dims=et.EMBEDDING_DIMENSIONS,
+                    batch_size=args.batch_size, sleep=args.sleep, max_requests=args.max_requests, counter=counter,
+                )
+            finally:
+                used = budget.record(counter["requests"], "build_embeddings")
+                print(f"Gemini requests: {counter['requests']} now, {used} of {budget.status()['cap']} in total.")
             with conn.cursor() as cur:
                 for (vid, _, h), vec in zip(plan.to_embed, vectors):
                     cur.execute(UPSERT_SQL, (vid, et.vector_literal(vec), h, et.EMBEDDING_MODEL))

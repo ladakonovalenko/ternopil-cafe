@@ -125,29 +125,17 @@ ORDER BY 1, 2
 # Helpers
 # ---------------------------------------------------------------------------
 def describe_target(url: str) -> str:
-    """Host + database name only — never the user or the password."""
-    parsed = urlparse(url)
-    return f"{parsed.hostname}/{parsed.path.lstrip('/')}"
+    """Host + database name only - never the user or the password."""
+    import devguard
+
+    return devguard.describe_target(url)
 
 
 def get_dev_url() -> str:
-    """Load DEV_DATABASE_URL from ml/.env and refuse anything that looks like prod."""
-    from dotenv import load_dotenv
+    """DEV_DATABASE_URL from ml/.env (or the session); refuse anything that looks like prod (see devguard.py)."""
+    import devguard
 
-    load_dotenv(ML_DIR / ".env")
-    dev_url = os.environ.get("DEV_DATABASE_URL")
-    if not dev_url:
-        sys.exit(
-            "DEV_DATABASE_URL is not set. Copy ml/.env.example to ml/.env and "
-            "paste the connection string of your Neon DEV branch."
-        )
-    prod_url = os.environ.get("DATABASE_URL")
-    if prod_url and prod_url == dev_url:
-        sys.exit(
-            "DEV_DATABASE_URL equals DATABASE_URL (production). Refusing to run. "
-            "Create a Neon branch and use its connection string."
-        )
-    return dev_url
+    return devguard.get_dev_url()
 
 
 def write_csv(path: Path, header: list[str], rows) -> int:
