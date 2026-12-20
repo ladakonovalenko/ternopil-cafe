@@ -49,6 +49,7 @@ flowchart LR
 | `notebooks/02_rating_model.ipynb` | Leakage-safe modelling: price-level classification, rating regression only if there is enough data |
 | `notebooks/03_rag_embeddings.ipynb` | Embeddings, similarity map, lexical-vs-dense retrieval, cost/latency model |
 | `eval/queries.json` | 15 Ukrainian evaluation queries with rule-based (silver-standard) relevance |
+| `eval/gold_queries.json`, `eval/gold_labels.json` | 25 colloquial queries and **blind-annotated** relevance labels (strict + borderline) used for the gold evaluation |
 | `scripts/apply_migration.py` | Applies `migration-pgvector.sql` to the **dev** branch only (no `psql` needed), then verifies extension and index |
 | `scripts/build_embeddings.py` | Incremental, budget-guarded embedding build into `venue_embeddings` (dev only) |
 | `../backend/migration-pgvector.sql` | `vector` extension, `venue_embeddings` table, HNSW cosine index |
@@ -89,13 +90,49 @@ which shapes every modelling decision below.
   The fallback does **not** cover an unavailable database: that returns `500`, exactly as the old `POST /search` does (the rate limiter also needs the DB).
   If Gemini is down entirely, the fallback (which also calls Gemini) fails with the same `503`/`502` as the old search. In `rag` mode a *generation* error degrades to plain retrieval instead.
 
+## Evaluation methodology
+
+Retrieval quality is measured two ways, deliberately:
+
+1. **Silver standard** (`eval/queries.json`, 15 queries): relevance is defined by *rules* over tags, category and description. Those fields are also part of the embedded text,
+   so the task is easier than reality and the scores are optimistic.
+2. **Gold standard** (`eval/gold_queries.json` + `eval/gold_labels.json`, 25 queries): colloquial Ukrainian queries (atmosphere, location, purpose, cuisine, three multi-condition,
+   three with few or no answers), at most five sharing a topic with the rule-based set (flagged `overlaps_rule_based`).
+   * **Blind annotation.** The labels were written *before* any search, RAG or evaluation code was run, without reading the rule definitions, and committed first
+     (see the git history of `ml/eval/`). Each query has a one-sentence criterion; labels are **strict** (stated in the description or address) or **borderline**
+     (plausible but not stated). Borderline venues count as misses in the headline numbers and as hits in a lenient sensitivity analysis.
+   * **The annotator is an LLM (Claude), not an independent human**, working from the short venue descriptions only (no tags, districts or opening hours).
+     The labels are therefore a reviewable draft: `spotcheck()` in notebook 03 prints random queries with their labels for correction.
+   * **Metrics:** Precision@k, Recall@k (capped at k/|R| when |R| > k), Hit@k for k = 3, 5, 10, and MRR, with **95 % bootstrap confidence intervals** resampling queries.
+     With about 24 scored queries the intervals are wide; that is the honest uncertainty.
+   * A query with no relevant venue ("vegan menu") is not scored; instead the notebook checks whether its best similarity is clearly lower than for queries that do have answers.
+   * **Matching.** Labelled venues are matched to the dataset by name, falling back to coordinates, because the production database names some venues differently from `venues.json`.
+   * **Error analysis.** For the worst queries the notebook derives hypotheses automatically (data gap, capped by k, label strictness, vocabulary gap, ranking).
+
+The notebook also reports how much the rule-based labels overstated the scores (unpaired over all queries, and label agreement on topic-matched pairs).
+
 ## Results
 
 Fill these in after running the pipeline on your dev branch (`03_rag_embeddings.ipynb` prints all of them). Do not copy numbers from a run in demo mode.
 
+**Gold set, offline run with stand-in embeddings (TF-IDF + SVD, *not* Gemini).** The labels and venue descriptions are real, the embeddings are a stand-in, so this only shows that the evaluation works end to end. It says nothing about `gemini-embedding-001`. Mean [95 % bootstrap CI] over 24 scored queries:
+
+| | lexical TF-IDF | dense (stand-in) |
+|---|---|---|
+| Recall@5 | 0.59 [0.43, 0.73] | 0.63 [0.49, 0.77] |
+| Precision@5 | 0.38 [0.25, 0.49] | 0.42 [0.30, 0.54] |
+| MRR | 0.78 [0.64, 0.91] | 0.80 [0.65, 0.92] |
+
+Paired difference dense − lexical on Recall@5: +0.05 [+0.01, +0.10]; on MRR the interval includes 0. After the dev run with real Gemini embeddings, replace this block with the real numbers.
+
+**Real results (fill in after the dev run):**
+
 | Question | Metric | Value |
 |---|---|---|
-| Dense vs. lexical retrieval | Precision@5 / Recall@5 / MRR (n = _ queries) | _ / _ / _  vs  _ / _ / _ |
+| Dense vs. lexical retrieval, silver | Precision@5 / Recall@5 / MRR (n = _ queries) | _ / _ / _  vs  _ / _ / _ |
+| Dense vs. lexical retrieval, **gold** | Precision@5 / Recall@5 / MRR (n = _ scored queries) | _ / _ / _  vs  _ / _ / _ |
+| How much did the rules overstate? | rules − gold, Precision@5, 95 % CI | _ [_, _] |
+| Answer quality, all-venues vs. RAG top-5 (gold) | precision / recall of the returned list | _ / _  vs  _ / _ |
 | Is the difference real? | 95 % bootstrap CI of ΔP@5 | [_, _] |
 | Price-level model | CV ROC-AUC (best) vs. baseline 0.50 | _ |
 | Rating model | feasible? (venues with ≥ 3 reviews) | _ |
@@ -108,8 +145,8 @@ Figures are written to `ml/figures/` when the notebooks run on real data (`eda_*
 ## Limitations (read these before quoting any number)
 
 * **Tiny data.** ~75 venues, a handful of reviews. Confidence intervals are wide; the locked test set has ~15 rows, so one venue moves the score a lot.
-* **Silver-standard relevance.** Relevant venues are defined by rules over tags/category/description, which are also part of the embedded text → retrieval scores are optimistic.
-  A human-labelled set (≈ 30 min for 15 queries) is the best next upgrade.
+* **Silver-standard relevance.** Relevant venues in section 4 of the notebook are defined by rules over tags/category/description, which are also part of the embedded text → those scores are optimistic.
+* **The gold labels come from an LLM annotator, not an independent human**, and from short descriptions only (no opening hours, tags or districts), so some queries (late-night, vegan) have a data gap by design. ~24 scored queries still give wide intervals. Review the labels with `spotcheck()` before quoting the numbers.
 * **RAG's win at this scale is mostly cost.** With ~75 venues the whole catalogue fits in a prompt; RAG becomes *necessary* when the catalogue outgrows the context window,
   when cost/latency must stay flat as it grows, or when long prompts hurt accuracy.
 * **RAG adds a failure mode:** if retrieval misses the right venue, the LLM cannot recover it. This is why recall@k is tracked and the fallback exists.
@@ -149,7 +186,8 @@ python ml/scripts/build_embeddings.py --dry-run
 python ml/scripts/build_embeddings.py
 
 # 6. RAG notebook (uses ml/data/embeddings.parquet)
-#    Optional measured LLM comparison (~30 Gemini requests):  $env:ML_RUN_LLM_EVAL = "1"
+#    Optional measured LLM comparison (~30 requests on the rule-based set + ~50 on the gold set, one embedding batch):  $env:ML_RUN_LLM_EVAL = "1"
+#    To review the gold labels: run the spotcheck() cell (different queries: $env:ML_SPOTCHECK_SEED = "2")
 jupyter lab ml/notebooks          # run 03_rag_embeddings
 
 # 7. Try the endpoint locally against the DEV branch (backend/.env: DATABASE_URL = DEV string)
