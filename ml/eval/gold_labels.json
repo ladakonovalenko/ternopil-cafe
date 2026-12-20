@@ -569,13 +569,6 @@
           "address": "вул. Грушевського, 1, Тернопіль",
           "lat": 49.553881,
           "lng": 25.593481
-        },
-        {
-          "venue_no": 68,
-          "name": "DIM Bakery",
-          "address": "б-р Т. Шевченка, 27, Тернопіль",
-          "lat": 49.551862,
-          "lng": 25.595835
         }
       ],
       "borderline": [
@@ -599,6 +592,13 @@
           "address": "б-р Т. Шевченка, 21, Тернопіль",
           "lat": 49.553804,
           "lng": 25.595293
+        },
+        {
+          "venue_no": 68,
+          "name": "DIM Bakery",
+          "address": "б-р Т. Шевченка, 27, Тернопіль",
+          "lat": 49.551862,
+          "lng": 25.595835
         }
       ],
       "criterion": "Cakes are made to order (18) or the place is a bakery-confectionery with cakes (68). Borderline: signature cake or many desserts but no order service stated.",
