@@ -1,7 +1,7 @@
 {
   "meta": {
     "version": 1,
-    "annotator": "Claude (LLM), blind to all system outputs; NOT an independent human annotator. Human spot-check pending.",
+    "annotator": "Claude (LLM), blind to all system outputs; NOT an independent human annotator. Spot-checked by the repository owner (one label changed: q10 DIM Bakery, relevant -> borderline); not a full second annotation.",
     "source_data": "venues.json (name, category, description, address, price_level) - the 75 venues in the repo",
     "key": "venue name, with address + lat/lng as a fallback for matching renamed venues (venue_no is the 1-based position in venues.json at labeling time, for readability only)",
     "protocol": "Labels were written before any search, RAG or evaluation code was run, and without reading ml/eval/queries.json or its relevance rules (only afterwards were the query TEXTS compared to avoid overlap; two queries, q13 and q25, were then replaced and labelled the same blind way, still before any evaluation). relevant = strictly supported by the description or address; borderline = plausible but not stated, used only in the lenient sensitivity analysis.",

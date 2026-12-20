@@ -102,7 +102,9 @@ Retrieval quality is measured two ways, deliberately:
      (see the git history of `ml/eval/`). Each query has a one-sentence criterion; labels are **strict** (stated in the description or address) or **borderline**
      (plausible but not stated). Borderline venues count as misses in the headline numbers and as hits in a lenient sensitivity analysis.
    * **The annotator is an LLM (Claude), not an independent human**, working from the short venue descriptions only (no tags, districts or opening hours).
-     The labels are therefore a reviewable draft: `spotcheck()` in notebook 03 prints random queries with their labels for correction.
+     The labels were then spot-checked by the repository owner with `spotcheck()` in notebook 03 (random queries printed with their labels) and **one label was changed**
+     (q10: DIM Bakery, relevant → borderline, because its description does not mention made-to-order cakes). The review is a spot-check, not a second full annotation;
+     see the commit `ml: human review of gold labels`.
    * **Metrics:** Precision@k, Recall@k (capped at k/|R| when |R| > k), Hit@k for k = 3, 5, 10, and MRR, with **95 % bootstrap confidence intervals** resampling queries.
      With about 24 scored queries the intervals are wide; that is the honest uncertainty.
    * A query with no relevant venue ("vegan menu") is not scored; instead the notebook checks whether its best similarity is clearly lower than for queries that do have answers.
@@ -119,11 +121,12 @@ Fill these in after running the pipeline on your dev branch (`03_rag_embeddings.
 
 | | lexical TF-IDF | dense (stand-in) |
 |---|---|---|
-| Recall@5 | 0.59 [0.43, 0.73] | 0.63 [0.49, 0.77] |
-| Precision@5 | 0.38 [0.25, 0.49] | 0.42 [0.30, 0.54] |
+| Recall@5 | 0.61 [0.45, 0.75] | 0.63 [0.49, 0.77] |
+| Precision@5 | 0.38 [0.25, 0.49] | 0.41 [0.29, 0.53] |
 | MRR | 0.78 [0.64, 0.91] | 0.80 [0.65, 0.92] |
 
-Paired difference dense − lexical on Recall@5: +0.05 [+0.01, +0.10]; on MRR the interval includes 0. After the dev run with real Gemini embeddings, replace this block with the real numbers.
+Paired difference dense − lexical: Recall@5 +0.03 [+0.00, +0.06], Precision@5 +0.03 [+0.00, +0.08], MRR +0.02 [−0.01, +0.05]; every interval includes (or touches) 0, so no real difference can be claimed on this query set.
+Note how fragile this is: before the single label change in the human review, the Recall@5 and Precision@5 intervals just excluded 0 (+0.05 [+0.01, +0.10] and +0.04 [+0.01, +0.08]). With ~24 queries one label can flip such a verdict, which is why the intervals are reported at all. After the dev run with real Gemini embeddings, replace this block with the real numbers.
 
 **Real results (fill in after the dev run):**
 
@@ -146,7 +149,7 @@ Figures are written to `ml/figures/` when the notebooks run on real data (`eda_*
 
 * **Tiny data.** ~75 venues, a handful of reviews. Confidence intervals are wide; the locked test set has ~15 rows, so one venue moves the score a lot.
 * **Silver-standard relevance.** Relevant venues in section 4 of the notebook are defined by rules over tags/category/description, which are also part of the embedded text → those scores are optimistic.
-* **The gold labels come from an LLM annotator, not an independent human**, and from short descriptions only (no opening hours, tags or districts), so some queries (late-night, vegan) have a data gap by design. ~24 scored queries still give wide intervals. Review the labels with `spotcheck()` before quoting the numbers.
+* **The gold labels come from an LLM annotator, not an independent human**, and from short descriptions only (no opening hours, tags or districts), so some queries (late-night, vegan) have a data gap by design. ~24 scored queries still give wide intervals. The owner's spot-check changed one label; it was not a second full annotation, so treat the labels as reviewed but not independently validated.
 * **RAG's win at this scale is mostly cost.** With ~75 venues the whole catalogue fits in a prompt; RAG becomes *necessary* when the catalogue outgrows the context window,
   when cost/latency must stay flat as it grows, or when long prompts hurt accuracy.
 * **RAG adds a failure mode:** if retrieval misses the right venue, the LLM cannot recover it. This is why recall@k is tracked and the fallback exists.
