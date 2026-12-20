@@ -52,6 +52,12 @@ flowchart LR
 | `eval/gold_queries.json`, `eval/gold_labels.json` | 25 colloquial queries and **blind-annotated** relevance labels (strict + borderline) used for the gold evaluation |
 | `scripts/apply_migration.py` | Applies `migration-pgvector.sql` to the **dev** branch only (no `psql` needed), then verifies extension and index |
 | `scripts/build_embeddings.py` | Incremental, budget-guarded embedding build into `venue_embeddings` (dev only) |
+| `scripts/preflight.py` | Read-only readiness check before the dev-run: env, host guard, connection, pgvector, migration, embedding count, Gemini budget |
+| `scripts/dev_latency.py` | Times the real RAG request on the gold queries: query embedding, pgvector (connect + search), generation; plus the all-venues baseline; p50/p95 and measured tokens. Read-only, resumable, budgeted |
+| `scripts/run_local_backend.py` | Starts the backend on your machine against the **dev** branch with `SEMANTIC_SEARCH_ENABLED=true` for that process only |
+| `scripts/smoke_semantic.py` | 12 queries x 2 modes against the **local** backend (refuses non-local hosts); saves `eval/smoke_results.json` |
+| `scripts/devguard.py`, `scripts/budget.py` | Shared safety: dev-vs-production check (string, host, optional `PROD_DB_HOST_HINT`) and a persistent Gemini request counter (cap 300) |
+| `scripts/resume_line.py` | Prints the CV line from `data/gold_summary.json` (written by notebook 03 only for real Gemini embeddings; never for the stand-in) |
 | `../backend/migration-pgvector.sql` | `vector` extension, `venue_embeddings` table, HNSW cosine index |
 | `../backend/app/embedding_text.py` | The single source of truth for the embedding text, hash and SQL (shared by API and script) |
 | `../backend/app/routers/semantic.py` | `GET /search/semantic?q=&k=&mode=retrieve\|rag` |
@@ -128,7 +134,8 @@ Fill these in after running the pipeline on your dev branch (`03_rag_embeddings.
 Paired difference dense − lexical: Recall@5 +0.03 [+0.00, +0.06], Precision@5 +0.03 [+0.00, +0.08], MRR +0.02 [−0.01, +0.05]; every interval includes (or touches) 0, so no real difference can be claimed on this query set.
 Note how fragile this is: before the single label change in the human review, the Recall@5 and Precision@5 intervals just excluded 0 (+0.05 [+0.01, +0.10] and +0.04 [+0.01, +0.08]). With ~24 queries one label can flip such a verdict, which is why the intervals are reported at all. After the dev run with real Gemini embeddings, replace this block with the real numbers.
 
-**Real results (fill in after the dev run):**
+**Real results: not produced yet.** They need a Neon dev branch and a Gemini key (the dev-run below). Notebook 03 prints every number in this table, and
+`python ml/scripts/resume_line.py` turns the real ones into the CV line. Nothing in the table is estimated or copied from the stand-in; empty cells are intentionally empty.
 
 | Question | Metric | Value |
 |---|---|---|
@@ -141,7 +148,9 @@ Note how fragile this is: before the single label change in the human review, th
 | Rating model | feasible? (venues with ≥ 3 reviews) | _ |
 | Tokens per query, 75 venues | all-venues prompt vs. RAG top-5 | _ vs _ |
 | Cost per 1,000 queries | all-venues vs. RAG | $_ vs $_ |
-| Latency (needs `ML_RUN_LLM_EVAL=1`) | median, all-venues vs. RAG | _ s vs _ s |
+| Latency of the RAG request (needs the dev-run) | p50 / p95: embedding + pgvector + generation = total | _ / _ s = _ + _ + _ |
+| Latency, all-venues design | p50 / p95, generation only | _ / _ s |
+| Smoke test of the endpoint (12 queries x 2 modes) | calls answered / fell back to the old search | _ / _ |
 
 Figures are written to `ml/figures/` when the notebooks run on real data (`eda_*.png`, `model_*.png`, `rag_*.png`).
 
@@ -182,28 +191,38 @@ python ml/scripts/export_data.py
 jupyter lab ml/notebooks          # run 01_eda and 02_rating_model (Kernel > Restart & Run All)
 
 # 5. Embeddings (DEV branch ONLY)
+python ml/scripts/preflight.py                      # read-only: shows the target host, key, budget; fix every FAIL first
 #    a) apply backend/migration-pgvector.sql to the DEV branch (asks for confirmation; or paste it into the Neon SQL Editor on the dev branch)
 python ml/scripts/apply_migration.py
-#    b) see the plan, then build
+#    b) see the plan, then build (3 Gemini requests for 75 venues)
 python ml/scripts/build_embeddings.py --dry-run
 python ml/scripts/build_embeddings.py
 
-# 6. RAG notebook (uses ml/data/embeddings.parquet)
-#    Optional measured LLM comparison (~30 requests on the rule-based set + ~50 on the gold set, one embedding batch):  $env:ML_RUN_LLM_EVAL = "1"
+# 6. Try the endpoint locally against the DEV branch (two terminals, both at the repo root)
+#    terminal A: the backend, with the flag on for THIS process only (needs uvicorn: backend\.venv\Scripts\pip install "uvicorn[standard]")
+backend\.venv\Scripts\python ml\scripts\run_local_backend.py
+#    terminal B: 12 queries x 2 modes, spaced out for the 10-requests-per-minute limit (~4 minutes) -> ml/eval/smoke_results.json
+python ml/scripts/smoke_semantic.py
+
+# 7. Real latency and measured tokens on the gold queries (3 Gemini requests per query)
+python ml/scripts/dev_latency.py --limit 2          # a trial first
+python ml/scripts/dev_latency.py                    # all 25; safe to re-run, finished queries are never repeated
+
+# 8. RAG notebook (uses ml/data/embeddings.parquet and dev_run.json); Kernel > Restart & Run All
+#    Optional, section 5 only: measured comparison on the 15 rule-based queries (28 requests):  $env:ML_RUN_LLM_EVAL = "1"
 #    To review the gold labels: run the spotcheck() cell (different queries: $env:ML_SPOTCHECK_SEED = "2")
-jupyter lab ml/notebooks          # run 03_rag_embeddings
+jupyter lab ml/notebooks                            # run 03_rag_embeddings
+python ml/scripts/resume_line.py                    # the CV line with your real numbers
+python ml/scripts/budget.py                         # Gemini requests used (cap 300 for the whole dev-run; expected total about 145)
 
-# 7. Try the endpoint locally against the DEV branch (backend/.env: DATABASE_URL = DEV string)
-#    SEMANTIC_SEARCH_ENABLED=true
-cd backend; uvicorn app.main:app --reload
-#    http://localhost:8000/search/semantic?q=тиха%20кав'ярня&k=5&mode=rag
-
-# 8. Tests
-cd ..\ml; pytest
+# 9. Tests
+cd ml; pytest
 cd ..\backend; pytest
 ```
 
-**Safety, enforced in code:** only `DEV_DATABASE_URL` is read and the scripts abort if it equals `DATABASE_URL`; the export runs in a `READ ONLY` transaction;
+**Safety, enforced in code:** only `DEV_DATABASE_URL` is read and the scripts abort if it equals `DATABASE_URL` or points at the same host
+(a Neon `-pooler` suffix is ignored); optionally add `PROD_DB_HOST_HINT=<production host only>` to `ml/.env` for one more check;
+`dev_latency.py` uses the database `READ ONLY`; `smoke_semantic.py` refuses any address that is not local; all Gemini scripts share one persistent counter with a cap of 300 requests; the export runs in a `READ ONLY` transaction;
 `build_embeddings.py` writes to one table (`venue_embeddings`) and has `--dry-run` and a hard `--max-requests` cap; `ml/data/` and all `.env*` files are git-ignored;
 pandas / scikit-learn / jupyter exist only in `requirements-ml.txt`, never in the backend.
 
