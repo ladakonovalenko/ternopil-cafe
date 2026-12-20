@@ -91,11 +91,19 @@ SYSTEM_PROMPT = """\
 @router.post("", response_model=SearchResponse)
 async def search_venues(search: SearchRequest, request: Request):
     await check_rate_limit(request)
+    results = await run_llm_search(search.query)
+    return SearchResponse(results=results)
 
-    cache_key = search.query.strip().lower()
+
+async def run_llm_search(query: str) -> list[SearchResultItem]:
+    """Поточний пошук "усі заклади в одному промпті" — без rate-limit.
+
+    Винесено з search_venues без зміни поведінки, щоб /search/semantic міг
+    використати його як фолбек, не рахуючи один запит користувача двічі."""
+    cache_key = query.strip().lower()
     cached = _CACHE.get(cache_key)
     if cached and (time.time() - cached["ts"]) < _CACHE_TTL_SECONDS:
-        return SearchResponse(results=cached["results"])
+        return cached["results"]
 
     conn = await get_connection()
     try:
@@ -116,7 +124,7 @@ async def search_venues(search: SearchRequest, request: Request):
     prompt = (
         f"{SYSTEM_PROMPT}\n\n"
         f"Список закладів:\n{venues_json}\n\n"
-        f"Запит користувача: {search.query}"
+        f"Запит користувача: {query}"
     )
 
     try:
@@ -148,7 +156,7 @@ async def search_venues(search: SearchRequest, request: Request):
         )
 
     _CACHE[cache_key] = {"results": results, "ts": time.time()}
-    return SearchResponse(results=results)
+    return results
 
 
 SIMILAR_PROMPT = """\

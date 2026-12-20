@@ -14,3 +14,20 @@ dist/
 
 # OS
 .DS_Store
+
+# ML / Data Science (ml/)
+# Експорти даних і кеші ембедингів — НІКОЛИ не комітимо (навіть анонімізовані).
+ml/data/
+ml/.venv/
+.ipynb_checkpoints/
+# Секрети: усі .env-файли, крім шаблонів
+.env.*
+!.env.example
+
+# Demo (synthetic) data and personal study notes — never committed
+ml/data_demo/
+ml/STUDY_GUIDE.md
+
+# Python virtual environments
+.venv/
+venv/
