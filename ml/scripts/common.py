@@ -77,6 +77,8 @@ def load_data() -> Dataset:
     reviews["comment"] = reviews["comment"].fillna("").astype(str)
 
     page_views = pd.read_csv(data_dir / "page_views_hourly.csv", parse_dates=["hour_utc"])
+    # utc=True also makes an EMPTY export (a fresh dev branch with no page views) a proper datetime column
+    page_views["hour_utc"] = pd.to_datetime(page_views["hour_utc"], utc=True)
     page_views["hour_local"] = page_views["hour_utc"].dt.tz_convert(LOCAL_TZ)
 
     return Dataset(venues, reviews, page_views, is_demo, data_dir, fig_dir)
