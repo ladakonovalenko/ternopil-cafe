@@ -4,7 +4,7 @@
     "annotator": "Claude (LLM), blind to all system outputs; NOT an independent human annotator. Human spot-check pending.",
     "source_data": "venues.json (name, category, description, address, price_level) - the 75 venues in the repo",
     "key": "venue name (venue_no is the 1-based position in venues.json at labeling time, for readability only)",
-    "protocol": "Labels were written before any search, RAG or evaluation code was run, and without reading ml/eval/queries.json or its relevance rules. relevant = strictly supported by the description or address; borderline = plausible but not stated, used only in the lenient sensitivity analysis.",
+    "protocol": "Labels were written before any search, RAG or evaluation code was run, and without reading ml/eval/queries.json or its relevance rules (only afterwards were the query TEXTS compared to avoid overlap; two queries, q13 and q25, were then replaced and labelled the same blind way, still before any evaluation). relevant = strictly supported by the description or address; borderline = plausible but not stated, used only in the lenient sensitivity analysis.",
     "limits": "Real DB tags, districts and opening hours were not visible; labels rely on short descriptions only."
   },
   "labels": {
@@ -432,33 +432,25 @@
     "q13": {
       "relevant": [
         {
-          "venue_no": 29,
-          "name": "NA NEBI grill & wine"
+          "venue_no": 39,
+          "name": "Kushtuy"
         },
         {
-          "venue_no": 37,
-          "name": "Natura"
+          "venue_no": 66,
+          "name": "ANTICA Eatery"
         }
       ],
       "borderline": [
         {
-          "venue_no": 26,
-          "name": "Flyashka Restoratsiya"
+          "venue_no": 28,
+          "name": "Trattoria Parmigiano"
         },
         {
-          "venue_no": 47,
-          "name": "Крафт Паб Le Rock"
-        },
-        {
-          "venue_no": 59,
-          "name": "Грильова ресторація \"Вугіль\""
-        },
-        {
-          "venue_no": 63,
-          "name": "Пасаж Адлєра (13)"
+          "venue_no": 43,
+          "name": "Lokal'"
         }
       ],
-      "criterion": "Both a steak/grill and a wine or bar menu are stated: 37 steakhouse with bar and cocktails, 29 grill with a wine list. Borderline: steaks without wine (47, 59) or wine without steaks (26, 63).",
+      "criterion": "Pizza AND a nice or stylish interior are both stated: 39 (pizzeria with a pleasant interior), 66 (pizza and pasta, stylish interior). Borderline: pizza places with no interior statement (28, 43).",
       "data_gap": false
     },
     "q14": {
@@ -739,16 +731,29 @@
     "q25": {
       "relevant": [
         {
-          "venue_no": 44,
-          "name": "Kovcheg"
+          "venue_no": 13,
+          "name": "Lyapota"
         },
         {
-          "venue_no": 52,
-          "name": "Akhtamar"
+          "venue_no": 31,
+          "name": "MIRAX"
+        },
+        {
+          "venue_no": 33,
+          "name": "Ternozavr"
         }
       ],
-      "borderline": [],
-      "criterion": "Georgian cuisine is stated (44 Georgian-Ukrainian, 52 Georgian).",
+      "borderline": [
+        {
+          "venue_no": 35,
+          "name": "ROAD (Роуд)"
+        },
+        {
+          "venue_no": 40,
+          "name": "IQ Pizza (Бандери)"
+        }
+      ],
+      "criterion": "Budget or set-lunch format is stated: budget canteen-style cafe (13), set lunches (31), affordable prices (33). Borderline: home-style cooking (35) and the cheapest pizza chain branch (40, price level $).",
       "data_gap": false
     }
   }

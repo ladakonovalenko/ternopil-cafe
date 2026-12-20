@@ -1,132 +1,158 @@
 {
-  "version": 1,
+  "version": 2,
   "language": "uk",
   "n_queries": 25,
+  "note": "overlaps_rule_based marks queries whose topic also appears in ml/eval/queries.json (max 5 allowed). q19 is near-identical in wording; the others only share a topic. Two queries (old q13, q25) were replaced after that overlap was found, before any evaluation was run.",
   "queries": [
     {
       "id": "q01",
       "text": "де посидіти з ноутбуком, щоб були розетки",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": false
     },
     {
       "id": "q02",
       "text": "куди піти з малою, щоб вона мала чим зайнятись",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": true
     },
     {
       "id": "q03",
       "text": "пізно ввечері хочеться десь посидіти й щось замовити",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": false
     },
     {
       "id": "q04",
       "text": "місце на побачення з гарною атмосферою",
-      "type": "atmosphere"
+      "type": "atmosphere",
+      "overlaps_rule_based": false
     },
     {
       "id": "q05",
       "text": "де можна посидіти на літній терасі",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": true
     },
     {
       "id": "q06",
       "text": "замовити піцу додому",
-      "type": "cuisine"
+      "type": "cuisine",
+      "overlaps_rule_based": false
     },
     {
       "id": "q07",
       "text": "де взяти суші",
-      "type": "cuisine"
+      "type": "cuisine",
+      "overlaps_rule_based": true
     },
     {
       "id": "q08",
       "text": "де знайти хороше крафтове пиво",
-      "type": "cuisine"
+      "type": "cuisine",
+      "overlaps_rule_based": true
     },
     {
       "id": "q09",
       "text": "ранковий сніданок перед парами",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": false
     },
     {
       "id": "q10",
       "text": "торт на день народження на замовлення",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": false
     },
     {
       "id": "q11",
       "text": "куди повести іноземців на справжню українську кухню",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": false
     },
     {
       "id": "q12",
       "text": "щось здорове без глютену і лактози",
-      "type": "sparse"
+      "type": "sparse",
+      "overlaps_rule_based": false
     },
     {
       "id": "q13",
-      "text": "хочу стейк і келих вина",
-      "type": "complex"
+      "text": "піцерія з гарним інтер'єром",
+      "type": "complex",
+      "overlaps_rule_based": false
     },
     {
       "id": "q14",
       "text": "відсвяткувати день народження компанією на 15 людей",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": false
     },
     {
       "id": "q15",
       "text": "де перекусити перед потягом",
-      "type": "location"
+      "type": "location",
+      "overlaps_rule_based": false
     },
     {
       "id": "q16",
       "text": "виїхати за місто і посидіти на природі",
-      "type": "location"
+      "type": "location",
+      "overlaps_rule_based": false
     },
     {
       "id": "q17",
       "text": "де пограти в настільні ігри з друзями",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": false
     },
     {
       "id": "q18",
       "text": "кава біля драмтеатру",
-      "type": "location"
+      "type": "location",
+      "overlaps_rule_based": false
     },
     {
       "id": "q19",
       "text": "куди можна з собакою",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": true
     },
     {
       "id": "q20",
       "text": "щось незвичайне за інтер'єром або темою",
-      "type": "atmosphere"
+      "type": "atmosphere",
+      "overlaps_rule_based": false
     },
     {
       "id": "q21",
       "text": "тиха кав'ярня з розетками і настільними іграми",
-      "type": "complex"
+      "type": "complex",
+      "overlaps_rule_based": false
     },
     {
       "id": "q22",
       "text": "італійська кухня і щоб була тераса",
-      "type": "complex"
+      "type": "complex",
+      "overlaps_rule_based": false
     },
     {
       "id": "q23",
       "text": "піти на кальян",
-      "type": "purpose"
+      "type": "purpose",
+      "overlaps_rule_based": false
     },
     {
       "id": "q24",
       "text": "веганське меню",
-      "type": "sparse"
+      "type": "sparse",
+      "overlaps_rule_based": false
     },
     {
       "id": "q25",
-      "text": "грузинська кухня",
-      "type": "cuisine"
+      "text": "недорогий комплексний обід",
+      "type": "purpose",
+      "overlaps_rule_based": false
     }
   ]
 }
