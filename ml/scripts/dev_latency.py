@@ -113,6 +113,7 @@ class Gemini:
 
     def __init__(self, client, max_requests: int, sleep: float):
         self.client, self.max_requests, self.sleep, self.requests = client, max_requests, sleep, 0
+        self.last_s, self.last_retries = 0.0, 0        # duration of the LAST SUCCESSFUL call only, and how many attempts failed before it
 
     def _call(self, fn, label: str = "request"):
         for attempt in range(1, 4):
@@ -120,8 +121,11 @@ class Gemini:
                 raise budget.BudgetExceeded(f"--max-requests {self.max_requests} reached; stopping before more API calls")
             self.requests += 1
             print(f"    ... {label} (attempt {attempt}/3)", flush=True)     # so a stuck call is visible, not silent
+            t0 = time.perf_counter()
             try:
-                return fn()
+                out = fn()
+                self.last_s, self.last_retries = time.perf_counter() - t0, attempt - 1     # backoff pauses and failed tries are NOT latency
+                return out
             except budget.BudgetExceeded:
                 raise
             except Exception as e:  # noqa: BLE001
@@ -140,15 +144,14 @@ class Gemini:
         return et.normalize(r.embeddings[0].values)
 
     def generate(self, prompt: str, allowed: set[int], label: str = "generation") -> dict:
-        t0 = time.perf_counter()
         r = self._call(lambda: self.client.models.generate_content(model=GENERATION_MODEL, contents=prompt), label)
-        dt = time.perf_counter() - t0
+        dt = self.last_s
         try:
             ids, parse_ok = parse_ids(r.text, allowed), True
         except Exception:  # noqa: BLE001 - a malformed answer is a result too: we count it, like the API's fallback
             ids, parse_ok = [], False
         u = r.usage_metadata
-        return {"ids": ids, "parse_ok": parse_ok, "latency_s": dt, "prompt_chars": len(prompt),
+        return {"ids": ids, "parse_ok": parse_ok, "latency_s": dt, "retries": self.last_retries, "prompt_chars": len(prompt),
                 "in_tokens": int(getattr(u, "prompt_token_count", 0) or 0),
                 "out_tokens": int(getattr(u, "candidates_token_count", 0) or 0)}
 
@@ -163,6 +166,11 @@ async def run(args) -> int:
         queries = queries[:args.limit]
 
     state = json.loads(OUT.read_text(encoding="utf-8")) if OUT.exists() else {"meta": {}, "queries": {}}
+    if args.redo:      # drop already-saved entries whose query contains this text, so they are measured again
+        dropped = [q for q in list(state["queries"]) if args.redo.lower() in q.lower()]
+        for q in dropped:
+            del state["queries"][q]
+        print(f"--redo: {len(dropped)} saved entr{'y' if len(dropped) == 1 else 'ies'} will be measured again")
     todo = [q for q in queries if q not in state["queries"]]
     need = 3 * len(todo)
     print(f"{len(queries)} gold queries, {len(queries) - len(todo)} already done, {len(todo)} to run = about {need} Gemini requests.")
@@ -205,7 +213,7 @@ async def run(args) -> int:
     try:
         for n, q in enumerate(todo, 1):
             e: dict = {"query": q}
-            t = time.perf_counter(); vec = gem.embed(q); e["embed_s"] = time.perf_counter() - t
+            vec = gem.embed(q); e["embed_s"] = gem.last_s
 
             t = time.perf_counter()
             conn = await asyncpg.connect(url, statement_cache_size=0)      # like the API: a new connection per request
@@ -266,6 +274,7 @@ def main() -> None:
     p.add_argument("--sleep", type=float, default=2.0, help="seconds between Gemini calls")
     p.add_argument("--timeout", type=float, default=90.0, help="seconds to wait for one Gemini response before giving up and retrying")
     p.add_argument("--max-requests", type=int, default=110, help="hard cap for this script (retries count)")
+    p.add_argument("--redo", default="", help="measure again the saved queries that contain this text (e.g. ones whose timing included a retry pause)")
     p.add_argument("--yes", action="store_true")
     sys.exit(asyncio.run(run(p.parse_args())))
 

@@ -120,6 +120,29 @@ def test_gemini_wrapper_counts_retries_and_stops_at_the_cap():
         g.generate("p", {1})                              # 4th request > cap of 3
 
 
+def test_gemini_latency_excludes_retry_pause(monkeypatch):
+    """A 503 then success: the recorded latency is the successful call only, never the failed try or the backoff pause."""
+    import time as _t
+    pauses = []
+    monkeypatch.setattr(dl.time, "sleep", lambda s: pauses.append(s))      # no real waiting, but we see the backoff
+
+    class Client:
+        calls = 0
+
+        class models:
+            @staticmethod
+            def generate_content(**kw):
+                Client.calls += 1
+                if Client.calls == 1:
+                    raise RuntimeError("503 UNAVAILABLE")
+                return type("R", (), {"text": '[{"venue_id": 1, "reason": "x"}]',
+                                      "usage_metadata": type("U", (), {"prompt_token_count": 10, "candidates_token_count": 5})()})()
+    g = dl.Gemini(Client(), max_requests=5, sleep=2.0)
+    out = g.generate("p", {1})
+    assert pauses == [12.0]                    # a 12 s pause happened ...
+    assert out["retries"] == 1 and out["latency_s"] < 1.0      # ... and is not in the latency
+
+
 # ---------------------------------------------------------------- smoke_semantic helpers
 def test_smoke_refuses_non_local_hosts():
     sm.assert_local("http://127.0.0.1:8000")
