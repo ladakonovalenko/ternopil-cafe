@@ -166,13 +166,15 @@ One all-venues call took 56.6 s with no retry (a genuine Gemini latency spike); 
 
 24 of 24 requests answered with HTTP 200 (12 queries x 2 modes). The off-topic query ("buy a phone") correctly fell back to plain `semantic` search; one RAG answer came back without explanations. Median latency: retrieve 1.24 s, RAG 2.4 s (the very first RAG call took 16.8 s: cold start).
 
-### Models on the tabular data
+### Models on the tabular data (notebook 02, real dev data)
 
 | Question | Result |
 |---|---|
-| Rating model | not feasible: the dev branch has 6 reviews on 5 venues (the notebook states the minimum of 3 reviews per venue); the notebook reports this instead of fitting a model |
-| Price-level model | CV ROC-AUC: see the output of notebook 02 (not copied here) |
-
+| Rating model | **not feasible**: 0 venues have 3 or more reviews (the gate needs at least 30 such venues; the dev branch has 6 reviews on 5 venues). The notebook reports this instead of fitting a model |
+| Price-level model (76 venues, budget vs. not) | best model Random forest, repeated-CV ROC-AUC **0.816** versus 0.50 for the majority-class baseline (baseline accuracy 0.75); fold-to-fold std about 0.11 |
+| Is it more than "restaurants cost more than cafes"? | **No, not shown.** Category alone reaches AUC 0.821, so the model does not beat a one-feature rule. The strongest single tag ("кава") reaches 0.82 |
+| Does price vocabulary in the text leak the label? | No: removing it changes CV ROC-AUC by -0.001 (0.853 to 0.852), well within noise; no single feature exceeds the 0.85 proxy threshold |
+| Leakage demonstration | adding the denormalised price column gives ROC-AUC 1.000 against 0.816 for the honest model |
 
 Figures are written to `ml/figures/` when the notebooks run on real data (`eda_*.png`, `model_*.png`, `rag_*.png`).
 
