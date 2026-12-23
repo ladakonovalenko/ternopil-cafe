@@ -182,16 +182,23 @@ def test_backend_env_gets_the_dev_url_only(monkeypatch):
 import resume_line as rl  # noqa: E402
 
 
-def _summary(diff):
+def _summary(diff, mrr=None):
     m = lambda a, b, c: {"mean": a, "lo": b, "hi": c}
+    paired = {"R@5": m(*diff)}
+    if mrr:
+        paired["MRR"] = m(*mrr)
     return {"embedding_model": "gemini-embedding-001", "n_scored": 24,
             "dense": {"R@5": m(.6, .5, .7), "P@5": m(.4, .3, .5), "MRR": m(.8, .7, .9)},
-            "paired_dense_minus_lexical": {"R@5": m(*diff)}, "latency": None}
+            "paired_dense_minus_lexical": paired, "latency": None}
 
 
 def test_resume_line_never_overclaims():
     assert "no difference can be claimed" in rl.lines(_summary((.03, -.01, .07)))["EN"]
-    assert "is better than the baseline" in rl.lines(_summary((.08, .02, .14)))["EN"]
+    assert "dense is better" in rl.lines(_summary((.08, .02, .14)))["EN"]
+    both = rl.lines(_summary((.08, -.03, .2), mrr=(.22, .07, .38)))["EN"]          # the real result: recall unclear, ranking better
+    assert "no difference can be claimed" in both and "ranks the first relevant venue higher" in both
+    noise = rl.lines(_summary((.075, 4.6e-18, .16)))["EN"]                         # an interval edge of 1e-18 is not evidence
+    assert "no difference can be claimed" in noise and "dense is better" not in noise
     worse = rl.lines(_summary((-.09, -.16, -.02)))
     assert "WORSE" in worse["EN"] and "WARNING" in worse["NOTE"] and "ГІРШЕ" in worse["UA"]
     assert "95% CI" in worse["EN"] and "24" in worse["EN"]

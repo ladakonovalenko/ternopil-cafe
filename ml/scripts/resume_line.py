@@ -19,21 +19,34 @@ def fmt(d: dict, nd: int = 2) -> str:
     return f"{d['mean']:.{nd}f} (95% CI {d['lo']:.{nd}f}-{d['hi']:.{nd}f})"
 
 
+EPS = 1e-6      # an interval edge of 4e-18 is floating-point noise, not evidence: it counts as zero
+
+
+def verdict(d: dict) -> str:
+    """'better' / 'worse' / 'none' for a paired difference with its 95% CI."""
+    return "better" if d["lo"] > EPS else "worse" if d["hi"] < -EPS else "none"
+
+
+_EN = {"better": "dense is better", "worse": "dense is WORSE", "none": "no difference can be claimed"}
+_UA = {"better": "dense краще", "worse": "dense ГІРШЕ", "none": "різницю довести не можна"}
+
+
 def lines(s: dict) -> dict[str, str]:
     r5, p5, mrr = s["dense"]["R@5"], s["dense"]["P@5"], s["dense"]["MRR"]
     n = s["n_scored"]
-    pd_ = s["paired_dense_minus_lexical"]["R@5"]
-    better, worse = pd_["lo"] > 0, pd_["hi"] < 0
-    verdict_en = ("dense retrieval is better than the baseline" if better else
-                  "dense retrieval is WORSE than the baseline" if worse else
-                  "no difference can be claimed at this sample size")
-    verdict_ua = ("dense краще за бейзлайн" if better else
-                  "dense ГІРШЕ за бейзлайн" if worse else
-                  "за такої вибірки різницю довести не можна")
-    vs_en = (f"; vs. a keyword (TF-IDF) baseline the difference in recall@5 is {pd_['mean']:+.2f} "
-             f"(95% CI {pd_['lo']:+.2f} to {pd_['hi']:+.2f}): {verdict_en}")
-    vs_ua = (f"; проти keyword-бейзлайну (TF-IDF) різниця recall@5 = {pd_['mean']:+.2f} "
-             f"(95% ДІ {pd_['lo']:+.2f}…{pd_['hi']:+.2f}): {verdict_ua}")
+    pr = s["paired_dense_minus_lexical"]
+    pd_, pm = pr["R@5"], pr.get("MRR")
+    v_r, v_m = verdict(pd_), (verdict(pm) if pm else None)
+    worse = "worse" in (v_r, v_m)
+    vs_en = (f"; vs. a keyword (TF-IDF) baseline: recall@5 difference {pd_['mean']:+.2f} "
+             f"(95% CI {pd_['lo']:+.2f} to {pd_['hi']:+.2f}) - {_EN[v_r]}")
+    vs_ua = (f"; проти keyword-бейзлайну (TF-IDF): різниця recall@5 = {pd_['mean']:+.2f} "
+             f"(95% ДІ {pd_['lo']:+.2f}…{pd_['hi']:+.2f}) - {_UA[v_r]}")
+    if pm:
+        vs_en += (f"; MRR difference {pm['mean']:+.2f} (95% CI {pm['lo']:+.2f} to {pm['hi']:+.2f}) - "
+                  f"{_EN[v_m].replace('dense is better', 'dense ranks the first relevant venue higher')}")
+        vs_ua += (f"; різниця MRR = {pm['mean']:+.2f} (95% ДІ {pm['lo']:+.2f}…{pm['hi']:+.2f}) - "
+                  f"{_UA[v_m].replace('dense краще', 'dense ставить перший доречний заклад вище')}")
     en = (f"Built semantic search + RAG (Gemini embeddings, pgvector) for a live venue-discovery site; evaluated on {n} "
           f"blind gold-labelled queries with bootstrap CIs: recall@5 = {fmt(r5)}, precision@5 = {fmt(p5)}, MRR = {fmt(mrr)}{vs_en}.")
     ua = (f"Реалізувала семантичний пошук + RAG (ембединги Gemini, pgvector) для живого сайту закладів; оцінка на {n} "
