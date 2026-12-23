@@ -114,11 +114,12 @@ class Gemini:
     def __init__(self, client, max_requests: int, sleep: float):
         self.client, self.max_requests, self.sleep, self.requests = client, max_requests, sleep, 0
 
-    def _call(self, fn):
+    def _call(self, fn, label: str = "request"):
         for attempt in range(1, 4):
             if self.requests >= self.max_requests:
                 raise budget.BudgetExceeded(f"--max-requests {self.max_requests} reached; stopping before more API calls")
             self.requests += 1
+            print(f"    ... {label} (attempt {attempt}/3)", flush=True)     # so a stuck call is visible, not silent
             try:
                 return fn()
             except budget.BudgetExceeded:
@@ -134,12 +135,13 @@ class Gemini:
 
         r = self._call(lambda: self.client.models.embed_content(
             model=et.EMBEDDING_MODEL, contents=[text],
-            config=types.EmbedContentConfig(task_type=et.TASK_QUERY, output_dimensionality=et.EMBEDDING_DIMENSIONS)))
+            config=types.EmbedContentConfig(task_type=et.TASK_QUERY, output_dimensionality=et.EMBEDDING_DIMENSIONS)),
+            "query embedding")
         return et.normalize(r.embeddings[0].values)
 
-    def generate(self, prompt: str, allowed: set[int]) -> dict:
+    def generate(self, prompt: str, allowed: set[int], label: str = "generation") -> dict:
         t0 = time.perf_counter()
-        r = self._call(lambda: self.client.models.generate_content(model=GENERATION_MODEL, contents=prompt))
+        r = self._call(lambda: self.client.models.generate_content(model=GENERATION_MODEL, contents=prompt), label)
         dt = time.perf_counter() - t0
         try:
             ids, parse_ok = parse_ids(r.text, allowed), True
@@ -195,8 +197,11 @@ async def run(args) -> int:
     gem = None
     if todo:
         from google import genai
+        from google.genai import types
 
-        gem = Gemini(genai.Client(api_key=os.environ["GEMINI_API_KEY"]), args.max_requests, args.sleep)
+        # a per-request timeout: without it a stalled connection blocks the whole run forever (and Ctrl+C cannot interrupt it on Windows)
+        client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=int(args.timeout * 1000)))
+        gem = Gemini(client, args.max_requests, args.sleep)
     try:
         for n, q in enumerate(todo, 1):
             e: dict = {"query": q}
@@ -218,9 +223,9 @@ async def run(args) -> int:
             ctx = [{k: r[k] for k in ("id", "name", "category", "district", "tags", "description", "address", "price_level")} for r in rows]
 
             time.sleep(args.sleep)
-            e["rag"] = gem.generate(rag_prompt(rag_template, ctx, q), {r["id"] for r in rows})
+            e["rag"] = gem.generate(rag_prompt(rag_template, ctx, q), {r["id"] for r in rows}, "RAG generation")
             time.sleep(args.sleep)
-            e["full"] = gem.generate(full_prompt(full_template, venues, q), all_ids)
+            e["full"] = gem.generate(full_prompt(full_template, venues, q), all_ids, "all-venues generation")
             time.sleep(args.sleep)
             state["queries"][q] = e
             OUT.parent.mkdir(parents=True, exist_ok=True)
@@ -259,6 +264,7 @@ def main() -> None:
     p.add_argument("--limit", type=int, default=0, help="only the first N gold queries (a trial run)")
     p.add_argument("--k", type=int, default=5)
     p.add_argument("--sleep", type=float, default=2.0, help="seconds between Gemini calls")
+    p.add_argument("--timeout", type=float, default=90.0, help="seconds to wait for one Gemini response before giving up and retrying")
     p.add_argument("--max-requests", type=int, default=110, help="hard cap for this script (retries count)")
     p.add_argument("--yes", action="store_true")
     sys.exit(asyncio.run(run(p.parse_args())))
