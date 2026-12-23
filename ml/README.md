@@ -143,6 +143,8 @@ With borderline venues counted as relevant (lenient), dense / lexical: P@5 0.48 
 Dense / lexical: P@5 0.74 / 0.60, R@5 0.36 / 0.29, MRR 0.96 / 0.83; paired P@5 +0.14 [+0.01, +0.29].
 The rules overstated dense P@5 by +0.38 [+0.18, +0.56] compared with the gold labels (unpaired, different query sets). This is why the gold set exists.
 
+![Same retrievers scored with rule-based and with gold labels; whiskers are 95 % bootstrap CIs](figures/rag_gold_vs_rules.png)
+
 ### Other retrieval checks
 
 * The answer-less query ("vegan menu", q24) cannot be separated by a similarity threshold: its best cosine is 0.695 versus a median of 0.710 over answerable queries (range 0.652-0.755); it is above only 29 % of them.
@@ -158,6 +160,8 @@ The rules overstated dense P@5 by +0.38 [+0.18, +0.56] compared with the gold la
 | Input tokens per query (76 venues) | about 12,900 | about 1,000 (13x fewer) |
 | Cost per 1,000 queries (assumed list prices, not re-verified) | $3.58 | $0.44 (88 % cheaper) |
 | Latency p50 / p95, s | 1.90 / 4.89 (generation only) | 1.82 / 3.66 total = embed 0.35 + pgvector 0.47 + generation 1.00 |
+
+![Where the time goes: median latency of the RAG request split into embedding, pgvector and generation, versus the all-venues prompt](figures/rag_latency_breakdown.png)
 
 RAG's recall is capped by retrieval (R@5 0.58), which is why its answer recall (0.55) is below the all-venues prompt (0.77). At 76 venues RAG wins on cost, not on quality; stuffing the catalogue is still reasonable at this size.
 One all-venues call took 56.6 s with no retry (a genuine Gemini latency spike); it inflates the mean (4.4 s) but not the percentiles. The free Gemini tier also returned several 503 "overloaded" responses; the scripts retry them and the retry pauses are excluded from the latency numbers.
