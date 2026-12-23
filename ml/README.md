@@ -10,9 +10,9 @@ This module answers three practical questions with measurements instead of opini
 2. **Is there a learnable signal?** (a properly validated model, including an honest "no" when the data is too small)
 3. **Is RAG worth it?** (semantic search with pgvector + a RAG endpoint, compared with the existing approach on recall, tokens, cost and latency)
 
-> **Status of the numbers.** The notebooks in git are committed *without outputs* on purpose. The sandbox they were developed in had no access to the
-> real database, so every executed result I saw came from a synthetic stand-in dataset and stand-in embeddings (the notebooks print a red banner in that mode).
-> The **Results** section below is therefore a template: run the pipeline on your dev branch and paste your numbers.
+> **Status of the numbers.** The notebooks in git are committed *without outputs* on purpose. The **Results** section below holds numbers from one real run:
+> the dev-run on a Neon dev branch (a copy of production, 76 venues, 6 reviews) with real `gemini-embedding-001` embeddings and real Gemini calls (127 of the 300-request budget).
+> Notebooks run without a database or key print a red banner and use a stand-in dataset; numbers from that mode are never quoted here.
 
 ## Architecture
 
@@ -49,8 +49,15 @@ flowchart LR
 | `notebooks/02_rating_model.ipynb` | Leakage-safe modelling: price-level classification, rating regression only if there is enough data |
 | `notebooks/03_rag_embeddings.ipynb` | Embeddings, similarity map, lexical-vs-dense retrieval, cost/latency model |
 | `eval/queries.json` | 15 Ukrainian evaluation queries with rule-based (silver-standard) relevance |
+| `eval/gold_queries.json`, `eval/gold_labels.json` | 25 colloquial queries and **blind-annotated** relevance labels (strict + borderline) used for the gold evaluation |
 | `scripts/apply_migration.py` | Applies `migration-pgvector.sql` to the **dev** branch only (no `psql` needed), then verifies extension and index |
 | `scripts/build_embeddings.py` | Incremental, budget-guarded embedding build into `venue_embeddings` (dev only) |
+| `scripts/preflight.py` | Read-only readiness check before the dev-run: env, host guard, connection, pgvector, migration, embedding count, Gemini budget |
+| `scripts/dev_latency.py` | Times the real RAG request on the gold queries: query embedding, pgvector (connect + search), generation; plus the all-venues baseline; p50/p95 and measured tokens. Read-only, resumable, budgeted |
+| `scripts/run_local_backend.py` | Starts the backend on your machine against the **dev** branch with `SEMANTIC_SEARCH_ENABLED=true` for that process only |
+| `scripts/smoke_semantic.py` | 12 queries x 2 modes against the **local** backend (refuses non-local hosts); saves `eval/smoke_results.json` |
+| `scripts/devguard.py`, `scripts/budget.py` | Shared safety: dev-vs-production check (string, host, optional `PROD_DB_HOST_HINT`) and a persistent Gemini request counter (cap 300) |
+| `scripts/resume_line.py` | Prints the CV line from `data/gold_summary.json` (written by notebook 03 only for real Gemini embeddings; never for the stand-in) |
 | `../backend/migration-pgvector.sql` | `vector` extension, `venue_embeddings` table, HNSW cosine index |
 | `../backend/app/embedding_text.py` | The single source of truth for the embedding text, hash and SQL (shared by API and script) |
 | `../backend/app/routers/semantic.py` | `GET /search/semantic?q=&k=&mode=retrieve\|rag` |
@@ -89,32 +96,102 @@ which shapes every modelling decision below.
   The fallback does **not** cover an unavailable database: that returns `500`, exactly as the old `POST /search` does (the rate limiter also needs the DB).
   If Gemini is down entirely, the fallback (which also calls Gemini) fails with the same `503`/`502` as the old search. In `rag` mode a *generation* error degrades to plain retrieval instead.
 
+## Evaluation methodology
+
+Retrieval quality is measured two ways, deliberately:
+
+1. **Silver standard** (`eval/queries.json`, 15 queries): relevance is defined by *rules* over tags, category and description. Those fields are also part of the embedded text,
+   so the task is easier than reality and the scores are optimistic.
+2. **Gold standard** (`eval/gold_queries.json` + `eval/gold_labels.json`, 25 queries): colloquial Ukrainian queries (atmosphere, location, purpose, cuisine, three multi-condition,
+   three with few or no answers), at most five sharing a topic with the rule-based set (flagged `overlaps_rule_based`).
+   * **Blind annotation.** The labels were written *before* any search, RAG or evaluation code was run, without reading the rule definitions, and committed first
+     (see the git history of `ml/eval/`). Each query has a one-sentence criterion; labels are **strict** (stated in the description or address) or **borderline**
+     (plausible but not stated). Borderline venues count as misses in the headline numbers and as hits in a lenient sensitivity analysis.
+   * **The annotator is an LLM (Claude), not an independent human**, working from the short venue descriptions only (no tags, districts or opening hours).
+     The labels were then spot-checked by the repository owner with `spotcheck()` in notebook 03 (random queries printed with their labels) and **one label was changed**
+     (q10: DIM Bakery, relevant → borderline, because its description does not mention made-to-order cakes). The review is a spot-check, not a second full annotation;
+     see the commit `ml: human review of gold labels`.
+   * **Metrics:** Precision@k, Recall@k (capped at k/|R| when |R| > k), Hit@k for k = 3, 5, 10, and MRR, with **95 % bootstrap confidence intervals** resampling queries.
+     With about 24 scored queries the intervals are wide; that is the honest uncertainty.
+   * A query with no relevant venue ("vegan menu") is not scored; instead the notebook checks whether its best similarity is clearly lower than for queries that do have answers.
+   * **Matching.** Labelled venues are matched to the dataset by exact normalised name, then by coordinates (within 40 m), then, among venues sharing a building, by address or the clearly most similar (also transliterated) name, because the labels spell some venues in Latin ("Kafe Druh") and the production database in Ukrainian. In the real run 66 of 67 labelled venues matched; the one that did not ("Ternozavr", вул. Об'їзна, 12) is not in the database copy at all (no venue with that name or address), so it stays relevant in the labels but cannot be retrieved, so q20 and q25 have slightly lower ceilings. This affects 2 of 24 scored queries.
+   * **Error analysis.** For the worst queries the notebook derives hypotheses automatically (data gap, capped by k, label strictness, vocabulary gap, ranking).
+
+The notebook also reports how much the rule-based labels overstated the scores (unpaired over all queries, and label agreement on topic-matched pairs).
+
 ## Results
 
-Fill these in after running the pipeline on your dev branch (`03_rag_embeddings.ipynb` prints all of them). Do not copy numbers from a run in demo mode.
+One real run, 2026-12-23: Neon dev branch (copy of production, 76 venues, 6 reviews), `gemini-embedding-001` (768-d, cosine, pgvector HNSW), `gemini-3.1-flash-lite` for generation.
+Mean [95 % bootstrap CI over queries, 5000 resamples, seed 7]. Numbers are exactly those printed by notebook 03 and stored in `ml/data/gold_summary.json` (git-ignored).
 
-| Question | Metric | Value |
+### Retrieval, gold set (24 scored queries, blind LLM labels, borderline = miss)
+
+| | lexical TF-IDF | dense (Gemini + pgvector) |
 |---|---|---|
-| Dense vs. lexical retrieval | Precision@5 / Recall@5 / MRR (n = _ queries) | _ / _ / _  vs  _ / _ / _ |
-| Is the difference real? | 95 % bootstrap CI of ΔP@5 | [_, _] |
-| Price-level model | CV ROC-AUC (best) vs. baseline 0.50 | _ |
-| Rating model | feasible? (venues with ≥ 3 reviews) | _ |
-| Tokens per query, 75 venues | all-venues prompt vs. RAG top-5 | _ vs _ |
-| Cost per 1,000 queries | all-venues vs. RAG | $_ vs $_ |
-| Latency (needs `ML_RUN_LLM_EVAL=1`) | median, all-venues vs. RAG | _ s vs _ s |
+| Precision@5 | 0.29 [0.19, 0.40] | 0.37 [0.27, 0.47] |
+| Recall@5 | 0.49 [0.34, 0.64] | 0.58 [0.45, 0.71] |
+| Hit@3 | 0.67 [0.46, 0.83] | 0.92 [0.79, 1.00] |
+| MRR | 0.56 [0.41, 0.71] | 0.78 [0.64, 0.91] |
+
+**Paired difference dense - lexical (same queries):**
+Recall@5 +0.08 [-0.03, +0.21] (includes 0), Precision@5 +0.08 [0.00, +0.16] (the lower edge is 0 up to rounding, so not shown to be real), MRR +0.22 [+0.07, +0.38] (excludes 0).
+**What can be claimed:** dense retrieval ranks the first relevant venue higher (MRR). A gain in Precision@5 / Recall@5 is plausible but **not established** with 24 queries.
+With borderline venues counted as relevant (lenient), dense / lexical: P@5 0.48 / 0.38, R@5 0.47 / 0.42, MRR 0.83 / 0.64, Hit@3 0.96 / 0.67.
+
+### Silver (rule-based) set, 14 scored queries: optimistic, do not quote as the headline
+
+Dense / lexical: P@5 0.74 / 0.60, R@5 0.36 / 0.29, MRR 0.96 / 0.83; paired P@5 +0.14 [+0.01, +0.29].
+The rules overstated dense P@5 by +0.38 [+0.18, +0.56] compared with the gold labels (unpaired, different query sets). This is why the gold set exists.
+
+![Same retrievers scored with rule-based and with gold labels; whiskers are 95 % bootstrap CIs](figures/rag_gold_vs_rules.png)
+
+### Other retrieval checks
+
+* The answer-less query ("vegan menu", q24) cannot be separated by a similarity threshold: its best cosine is 0.695 versus a median of 0.710 over answerable queries (range 0.652-0.755); it is above only 29 % of them.
+* The nearest neighbour of a venue has the same category for 87 % of venues (majority-class baseline 43 %).
+* pgvector top-5 equals the in-memory numpy top-5 for 25 of 25 queries.
+* Automatic error analysis of the weak queries: vocabulary gap 12, label strictness 10, ranking 3, data gap 2. Worst: q04 (first relevant venue at rank 39), q10, q20, q14, q19.
+
+### RAG versus "all venues in the prompt" (gold queries, measured)
+
+| Question | all venues in prompt | RAG top-5 |
+|---|---|---|
+| Answer precision / recall (gold) | 0.60 [0.50, 0.71] / 0.77 [0.66, 0.87] | 0.61 [0.46, 0.76] / 0.55 [0.42, 0.69] |
+| Input tokens per query (76 venues) | about 12,900 | about 1,000 (13x fewer) |
+| Cost per 1,000 queries (assumed list prices, not re-verified) | $3.58 | $0.44 (88 % cheaper) |
+| Latency p50 / p95, s | 1.90 / 4.89 (generation only) | 1.82 / 3.66 total = embed 0.35 + pgvector 0.47 + generation 1.00 |
+
+![Where the time goes: median latency of the RAG request split into embedding, pgvector and generation, versus the all-venues prompt](figures/rag_latency_breakdown.png)
+
+RAG's recall is capped by retrieval (R@5 0.58), which is why its answer recall (0.55) is below the all-venues prompt (0.77). At 76 venues RAG wins on cost, not on quality; stuffing the catalogue is still reasonable at this size.
+One all-venues call took 56.6 s with no retry (a genuine Gemini latency spike); it inflates the mean (4.4 s) but not the percentiles. The free Gemini tier also returned several 503 "overloaded" responses; the scripts retry them and the retry pauses are excluded from the latency numbers.
+
+### Endpoint smoke test (local backend, dev branch, flag on for that process only)
+
+24 of 24 requests answered with HTTP 200 (12 queries x 2 modes). The off-topic query ("buy a phone") correctly fell back to plain `semantic` search; one RAG answer came back without explanations. Median latency: retrieve 1.24 s, RAG 2.4 s (the very first RAG call took 16.8 s: cold start).
+
+### Models on the tabular data (notebook 02, real dev data)
+
+| Question | Result |
+|---|---|
+| Rating model | **not feasible**: 0 venues have 3 or more reviews (the gate needs at least 30 such venues; the dev branch has 6 reviews on 5 venues). The notebook reports this instead of fitting a model |
+| Price-level model (76 venues, budget vs. not) | best model Random forest, repeated-CV ROC-AUC **0.816** versus 0.50 for the majority-class baseline (baseline accuracy 0.75); fold-to-fold std about 0.11 |
+| Is it more than "restaurants cost more than cafes"? | **No, not shown.** Category alone reaches AUC 0.821, so the model does not beat a one-feature rule. The strongest single tag ("кава") reaches 0.82 |
+| Does price vocabulary in the text leak the label? | No: removing it changes CV ROC-AUC by -0.001 (0.853 to 0.852), well within noise; no single feature exceeds the 0.85 proxy threshold |
+| Leakage demonstration | adding the denormalised price column gives ROC-AUC 1.000 against 0.816 for the honest model |
 
 Figures are written to `ml/figures/` when the notebooks run on real data (`eda_*.png`, `model_*.png`, `rag_*.png`).
 
 ## Limitations (read these before quoting any number)
 
-* **Tiny data.** ~75 venues, a handful of reviews. Confidence intervals are wide; the locked test set has ~15 rows, so one venue moves the score a lot.
-* **Silver-standard relevance.** Relevant venues are defined by rules over tags/category/description, which are also part of the embedded text → retrieval scores are optimistic.
-  A human-labelled set (≈ 30 min for 15 queries) is the best next upgrade.
+* **Tiny data.** 76 venues, 6 reviews. Confidence intervals are wide; the locked test set has ~15 rows, so one venue moves the score a lot.
+* **Silver-standard relevance.** Relevant venues in section 4 of the notebook are defined by rules over tags/category/description, which are also part of the embedded text → those scores are optimistic.
+* **The gold labels come from an LLM annotator, not an independent human**, and from short descriptions only (no opening hours, tags or districts), so some queries (late-night, vegan) have a data gap by design. ~24 scored queries still give wide intervals. The owner's spot-check changed one label; it was not a second full annotation, so treat the labels as reviewed but not independently validated.
 * **RAG's win at this scale is mostly cost.** With ~75 venues the whole catalogue fits in a prompt; RAG becomes *necessary* when the catalogue outgrows the context window,
   when cost/latency must stay flat as it grows, or when long prompts hurt accuracy.
 * **RAG adds a failure mode:** if retrieval misses the right venue, the LLM cannot recover it. This is why recall@k is tracked and the fallback exists.
 * **New venues are invisible to semantic search until `build_embeddings.py` is re-run** (it only re-embeds changed rows). A trigger on create/update is a natural next step.
-* Token counts are estimates unless `ML_RUN_LLM_EVAL=1` was used; the embedding price is from a third-party table and should be verified.
+* Token counts in the Results section are measured (`dev_latency.py`); the prices used for the cost row are assumed list prices and should be verified before quoting the dollars.
 * Reviews are not part of the embedded text (too sparse, change often).
 
 ## How to run (Windows PowerShell)
@@ -142,27 +219,38 @@ python ml/scripts/export_data.py
 jupyter lab ml/notebooks          # run 01_eda and 02_rating_model (Kernel > Restart & Run All)
 
 # 5. Embeddings (DEV branch ONLY)
+python ml/scripts/preflight.py                      # read-only: shows the target host, key, budget; fix every FAIL first
 #    a) apply backend/migration-pgvector.sql to the DEV branch (asks for confirmation; or paste it into the Neon SQL Editor on the dev branch)
 python ml/scripts/apply_migration.py
-#    b) see the plan, then build
+#    b) see the plan, then build (3 Gemini requests for 75 venues)
 python ml/scripts/build_embeddings.py --dry-run
 python ml/scripts/build_embeddings.py
 
-# 6. RAG notebook (uses ml/data/embeddings.parquet)
-#    Optional measured LLM comparison (~30 Gemini requests):  $env:ML_RUN_LLM_EVAL = "1"
-jupyter lab ml/notebooks          # run 03_rag_embeddings
+# 6. Try the endpoint locally against the DEV branch (two terminals, both at the repo root)
+#    terminal A: the backend, with the flag on for THIS process only (needs uvicorn: backend\.venv\Scripts\pip install "uvicorn[standard]")
+backend\.venv\Scripts\python ml\scripts\run_local_backend.py
+#    terminal B: 12 queries x 2 modes, spaced out for the 10-requests-per-minute limit (~4 minutes) -> ml/eval/smoke_results.json
+python ml/scripts/smoke_semantic.py
 
-# 7. Try the endpoint locally against the DEV branch (backend/.env: DATABASE_URL = DEV string)
-#    SEMANTIC_SEARCH_ENABLED=true
-cd backend; uvicorn app.main:app --reload
-#    http://localhost:8000/search/semantic?q=тиха%20кав'ярня&k=5&mode=rag
+# 7. Real latency and measured tokens on the gold queries (3 Gemini requests per query)
+python ml/scripts/dev_latency.py --limit 2          # a trial first
+python ml/scripts/dev_latency.py                    # all 25; safe to re-run, finished queries are never repeated
 
-# 8. Tests
-cd ..\ml; pytest
+# 8. RAG notebook (uses ml/data/embeddings.parquet and dev_run.json); Kernel > Restart & Run All
+#    Optional, section 5 only: measured comparison on the 15 rule-based queries (28 requests):  $env:ML_RUN_LLM_EVAL = "1"
+#    To review the gold labels: run the spotcheck() cell (different queries: $env:ML_SPOTCHECK_SEED = "2")
+jupyter lab ml/notebooks                            # run 03_rag_embeddings
+python ml/scripts/resume_line.py                    # the CV line with your real numbers
+python ml/scripts/budget.py                         # Gemini requests used (cap 300 for the whole dev-run; expected total about 145)
+
+# 9. Tests
+cd ml; pytest
 cd ..\backend; pytest
 ```
 
-**Safety, enforced in code:** only `DEV_DATABASE_URL` is read and the scripts abort if it equals `DATABASE_URL`; the export runs in a `READ ONLY` transaction;
+**Safety, enforced in code:** only `DEV_DATABASE_URL` is read and the scripts abort if it equals `DATABASE_URL` or points at the same host
+(a Neon `-pooler` suffix is ignored); optionally add `PROD_DB_HOST_HINT=<production host only>` to `ml/.env` for one more check;
+`dev_latency.py` uses the database `READ ONLY`; `smoke_semantic.py` refuses any address that is not local; all Gemini scripts share one persistent counter with a cap of 300 requests; the export runs in a `READ ONLY` transaction;
 `build_embeddings.py` writes to one table (`venue_embeddings`) and has `--dry-run` and a hard `--max-requests` cap; `ml/data/` and all `.env*` files are git-ignored;
 pandas / scikit-learn / jupyter exist only in `requirements-ml.txt`, never in the backend.
 

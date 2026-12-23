@@ -1,0 +1,1177 @@
+{
+  "meta": {
+    "version": 1,
+    "annotator": "Claude (LLM), blind to all system outputs; NOT an independent human annotator. Spot-checked by the repository owner (one label changed: q10 DIM Bakery, relevant -> borderline); not a full second annotation.",
+    "source_data": "venues.json (name, category, description, address, price_level) - the 75 venues in the repo",
+    "key": "venue name, with address + lat/lng as a fallback for matching renamed venues (venue_no is the 1-based position in venues.json at labeling time, for readability only)",
+    "protocol": "Labels were written before any search, RAG or evaluation code was run, and without reading ml/eval/queries.json or its relevance rules (only afterwards were the query TEXTS compared to avoid overlap; two queries, q13 and q25, were then replaced and labelled the same blind way, still before any evaluation). relevant = strictly supported by the description or address; borderline = plausible but not stated, used only in the lenient sensitivity analysis.",
+    "limits": "Real DB tags, districts and opening hours were not visible; labels rely on short descriptions only."
+  },
+  "labels": {
+    "q01": {
+      "relevant": [
+        {
+          "venue_no": 5,
+          "name": "Flowering coffee gallery",
+          "address": "вул. Ген. Мирона Тарнавського, 38, Тернопіль",
+          "lat": 49.567202,
+          "lng": 25.639113
+        },
+        {
+          "venue_no": 9,
+          "name": "кав'ярня Remember",
+          "address": "вул. Карпенка, 2, Тернопіль",
+          "lat": 49.541009,
+          "lng": 25.576614
+        }
+      ],
+      "borderline": [],
+      "criterion": "Description explicitly mentions working with a laptop (5) or power sockets for charging (9).",
+      "data_gap": false
+    },
+    "q02": {
+      "relevant": [
+        {
+          "venue_no": 3,
+          "name": "Карма Кава",
+          "address": "вул. Гетьмана Сагайдачного, 13, Тернопіль",
+          "lat": 49.552454,
+          "lng": 25.592174
+        },
+        {
+          "venue_no": 5,
+          "name": "Flowering coffee gallery",
+          "address": "вул. Ген. Мирона Тарнавського, 38, Тернопіль",
+          "lat": 49.567202,
+          "lng": 25.639113
+        },
+        {
+          "venue_no": 23,
+          "name": "Кав'ярня Сова",
+          "address": "вул. Ген. Мирона Тарнавського, 1, Тернопіль",
+          "lat": 49.566303,
+          "lng": 25.638886
+        },
+        {
+          "venue_no": 27,
+          "name": "Три Миколи",
+          "address": "вул. Торговиця, 1а, Тернопіль",
+          "lat": 49.543244,
+          "lng": 25.601727
+        },
+        {
+          "venue_no": 44,
+          "name": "Kovcheg",
+          "address": "вул. Торговиця, 5А, Тернопіль",
+          "lat": 49.547745,
+          "lng": 25.584945
+        },
+        {
+          "venue_no": 52,
+          "name": "Akhtamar",
+          "address": "вул. Микулинецька, 70, с. Велика Березовиця, Тернопільський р-н",
+          "lat": 49.495125,
+          "lng": 25.615282
+        },
+        {
+          "venue_no": 56,
+          "name": "Cozy Kava",
+          "address": "вул. Миру, 2А, Тернопіль",
+          "lat": 49.546442,
+          "lng": 25.571295
+        },
+        {
+          "venue_no": 69,
+          "name": "Estetica coffee",
+          "address": "просп. Злуки, 10, Тернопіль",
+          "lat": 49.559147,
+          "lng": 25.624229
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 10,
+          "name": "Kav'yarnya Fabula",
+          "address": "вул. Білогірська, 8, Тернопіль",
+          "lat": 49.540851,
+          "lng": 25.592157
+        }
+      ],
+      "criterion": "Description explicitly mentions a play area for kids: kids' corner, kids' room, kids' animation or a playground. Borderline: only 'cocoa for kids' (10), family-friendly but no play space.",
+      "data_gap": false
+    },
+    "q03": {
+      "relevant": [
+        {
+          "venue_no": 17,
+          "name": "Bob Marley coffee",
+          "address": "вул. Митрополита Шептицького, 4а, Тернопіль",
+          "lat": 49.549045,
+          "lng": 25.594043
+        },
+        {
+          "venue_no": 62,
+          "name": "YOUNG",
+          "address": "вул. Олени Кульчицької, 2А, Тернопіль",
+          "lat": 49.552222,
+          "lng": 25.595833
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 46,
+          "name": "Faine Misto",
+          "address": "б-р Т. Шевченка, 23, Тернопіль",
+          "lat": 49.552781,
+          "lng": 25.595411
+        },
+        {
+          "venue_no": 47,
+          "name": "Крафт Паб Le Rock",
+          "address": "вул. Олени Кульчицької, 2, Тернопіль",
+          "lat": 49.552198,
+          "lng": 25.595885
+        },
+        {
+          "venue_no": 50,
+          "name": "Коза На пошті",
+          "address": "вул. Чорновола, 4, Тернопіль",
+          "lat": 49.552988,
+          "lng": 25.597311
+        },
+        {
+          "venue_no": 51,
+          "name": "Old Tom Bar",
+          "address": "вул. Січових Стрільців, 5, Тернопіль",
+          "lat": 49.550446,
+          "lng": 25.598272
+        },
+        {
+          "venue_no": 63,
+          "name": "Пасаж Адлєра (13)",
+          "address": "б-р Т. Шевченка, 25, Тернопіль",
+          "lat": 49.552223,
+          "lng": 25.595416
+        },
+        {
+          "venue_no": 64,
+          "name": "NoName",
+          "address": "вул. Олени Кульчицької, 2а, Тернопіль",
+          "lat": 49.552224,
+          "lng": 25.595778
+        }
+      ],
+      "criterion": "Description says it works late (17) or has an evening club atmosphere (62). Data gap: opening hours are not in the description; borderline are bars where an evening visit is implied but never stated.",
+      "data_gap": true
+    },
+    "q04": {
+      "relevant": [
+        {
+          "venue_no": 26,
+          "name": "Flyashka Restoratsiya",
+          "address": "б-р Т. Шевченка, 1, Тернопіль",
+          "lat": 49.556101,
+          "lng": 25.59625
+        },
+        {
+          "venue_no": 51,
+          "name": "Old Tom Bar",
+          "address": "вул. Січових Стрільців, 5, Тернопіль",
+          "lat": 49.550446,
+          "lng": 25.598272
+        },
+        {
+          "venue_no": 66,
+          "name": "ANTICA Eatery",
+          "address": "вул. 15-го Квітня, 2м, Тернопіль",
+          "lat": 49.550637,
+          "lng": 25.636277
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 29,
+          "name": "NA NEBI grill & wine",
+          "address": "вул. Олени Кульчицької, 2, Тернопіль",
+          "lat": 49.5522,
+          "lng": 25.595936
+        },
+        {
+          "venue_no": 37,
+          "name": "Natura",
+          "address": "вул. Митрополита Шептицького, 11, Тернопіль",
+          "lat": 49.54684,
+          "lng": 25.593223
+        },
+        {
+          "venue_no": 58,
+          "name": "Бахус",
+          "address": "вул. Ген. Мирона Тарнавського, 26а, Тернопіль",
+          "lat": 49.565047,
+          "lng": 25.634133
+        },
+        {
+          "venue_no": 63,
+          "name": "Пасаж Адлєра (13)",
+          "address": "б-р Т. Шевченка, 25, Тернопіль",
+          "lat": 49.552223,
+          "lng": 25.595416
+        },
+        {
+          "venue_no": 65,
+          "name": "Cafe Mone",
+          "address": "вул. Гетьмана Сагайдачного, 6а, Тернопіль",
+          "lat": 49.553121,
+          "lng": 25.593592
+        }
+      ],
+      "criterion": "Intimate or refined setting by description: chamber speakeasy bar (51), refined interior with a wine list (26), stylish interior (66). Borderline: wine/cocktail venues without an atmosphere statement.",
+      "data_gap": false
+    },
+    "q05": {
+      "relevant": [
+        {
+          "venue_no": 16,
+          "name": "STARCOFFEE",
+          "address": "вул. Гетьмана Сагайдачного, 8, Тернопіль",
+          "lat": 49.553212,
+          "lng": 25.59273
+        },
+        {
+          "venue_no": 18,
+          "name": "Кав'ярня Блажевських",
+          "address": "вул. Грушевського, 1, Тернопіль",
+          "lat": 49.553881,
+          "lng": 25.593481
+        },
+        {
+          "venue_no": 25,
+          "name": "Daily Rest",
+          "address": "пл. Героїв Євромайдану, 3, Тернопіль",
+          "lat": 49.549161,
+          "lng": 25.592691
+        },
+        {
+          "venue_no": 28,
+          "name": "Trattoria Parmigiano",
+          "address": "вул. Гетьмана Сагайдачного, 8, Тернопіль",
+          "lat": 49.553219,
+          "lng": 25.593254
+        },
+        {
+          "venue_no": 57,
+          "name": "КЛУБ Файного Міста",
+          "address": "вул. Олени Кульчицької, 1, Тернопіль",
+          "lat": 49.552403,
+          "lng": 25.595397
+        }
+      ],
+      "borderline": [],
+      "criterion": "Description explicitly mentions a terrace.",
+      "data_gap": false
+    },
+    "q06": {
+      "relevant": [
+        {
+          "venue_no": 38,
+          "name": "La Farina",
+          "address": "вул. Князя Острозького, 4, Тернопіль",
+          "lat": 49.550375,
+          "lng": 25.593791
+        },
+        {
+          "venue_no": 40,
+          "name": "IQ Pizza (Бандери)",
+          "address": "просп. Степана Бандери, 80, Тернопіль",
+          "lat": 49.54922,
+          "lng": 25.624709
+        },
+        {
+          "venue_no": 71,
+          "name": "Guru Food (Руська)",
+          "address": "вул. Руська, 19, Тернопіль",
+          "lat": 49.550918,
+          "lng": 25.591591
+        },
+        {
+          "venue_no": 72,
+          "name": "Guru Food (Тарнавського)",
+          "address": "вул. Ген. Мирона Тарнавського, 32, Тернопіль",
+          "lat": 49.566062,
+          "lng": 25.637164
+        },
+        {
+          "venue_no": 73,
+          "name": "Суші/Піца 39",
+          "address": "вул. Ген. Мирона Тарнавського, 32, Тернопіль",
+          "lat": 49.565984,
+          "lng": 25.637463
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 11,
+          "name": "Stone Street Кафе",
+          "address": "вул. Руська, 18, Тернопіль",
+          "lat": 49.550514,
+          "lng": 25.590629
+        },
+        {
+          "venue_no": 28,
+          "name": "Trattoria Parmigiano",
+          "address": "вул. Гетьмана Сагайдачного, 8, Тернопіль",
+          "lat": 49.553219,
+          "lng": 25.593254
+        },
+        {
+          "venue_no": 34,
+          "name": "Neo Rum",
+          "address": "вул. Максима Кривоноса, 2б, Тернопіль",
+          "lat": 49.546486,
+          "lng": 25.564147
+        },
+        {
+          "venue_no": 39,
+          "name": "Kushtuy",
+          "address": "вул. Крушельницької, 17а, Тернопіль",
+          "lat": 49.557743,
+          "lng": 25.594517
+        },
+        {
+          "venue_no": 41,
+          "name": "IQ Pizza (Злука)",
+          "address": "вул. 15-го Квітня, 1е, Тернопіль",
+          "lat": 49.547954,
+          "lng": 25.636815
+        },
+        {
+          "venue_no": 42,
+          "name": "Flamingo",
+          "address": "вул. Торговиця, 7, Тернопіль",
+          "lat": 49.543948,
+          "lng": 25.597538
+        },
+        {
+          "venue_no": 43,
+          "name": "Lokal'",
+          "address": "б-р Т. Шевченка, 5, Тернопіль",
+          "lat": 49.555546,
+          "lng": 25.595703
+        },
+        {
+          "venue_no": 46,
+          "name": "Faine Misto",
+          "address": "б-р Т. Шевченка, 23, Тернопіль",
+          "lat": 49.552781,
+          "lng": 25.595411
+        },
+        {
+          "venue_no": 66,
+          "name": "ANTICA Eatery",
+          "address": "вул. 15-го Квітня, 2м, Тернопіль",
+          "lat": 49.550637,
+          "lng": 25.636277
+        }
+      ],
+      "criterion": "Pizza AND delivery are both stated. Borderline: pizza places where delivery is not stated (41 is a branch of the delivery pizzeria 40, but the text does not say so).",
+      "data_gap": false
+    },
+    "q07": {
+      "relevant": [
+        {
+          "venue_no": 34,
+          "name": "Neo Rum",
+          "address": "вул. Максима Кривоноса, 2б, Тернопіль",
+          "lat": 49.546486,
+          "lng": 25.564147
+        },
+        {
+          "venue_no": 60,
+          "name": "Sushi Master",
+          "address": "вул. Руська, 19, Тернопіль",
+          "lat": 49.550994,
+          "lng": 25.592076
+        },
+        {
+          "venue_no": 62,
+          "name": "YOUNG",
+          "address": "вул. Олени Кульчицької, 2А, Тернопіль",
+          "lat": 49.552222,
+          "lng": 25.595833
+        },
+        {
+          "venue_no": 71,
+          "name": "Guru Food (Руська)",
+          "address": "вул. Руська, 19, Тернопіль",
+          "lat": 49.550918,
+          "lng": 25.591591
+        },
+        {
+          "venue_no": 72,
+          "name": "Guru Food (Тарнавського)",
+          "address": "вул. Ген. Мирона Тарнавського, 32, Тернопіль",
+          "lat": 49.566062,
+          "lng": 25.637164
+        },
+        {
+          "venue_no": 73,
+          "name": "Суші/Піца 39",
+          "address": "вул. Ген. Мирона Тарнавського, 32, Тернопіль",
+          "lat": 49.565984,
+          "lng": 25.637463
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 32,
+          "name": "Kafe Druh",
+          "address": "вул. 15-го Квітня, 2м, Тернопіль",
+          "lat": 49.550789,
+          "lng": 25.636434
+        }
+      ],
+      "criterion": "Sushi or Japanese cuisine is stated. Borderline: ramen menu (32).",
+      "data_gap": false
+    },
+    "q08": {
+      "relevant": [
+        {
+          "venue_no": 44,
+          "name": "Kovcheg",
+          "address": "вул. Торговиця, 5А, Тернопіль",
+          "lat": 49.547745,
+          "lng": 25.584945
+        },
+        {
+          "venue_no": 45,
+          "name": "Poloniya Паб Крафтового Пива",
+          "address": "вул. Грушевського, 1, Тернопіль",
+          "lat": 49.55336,
+          "lng": 25.594273
+        },
+        {
+          "venue_no": 47,
+          "name": "Крафт Паб Le Rock",
+          "address": "вул. Олени Кульчицької, 2, Тернопіль",
+          "lat": 49.552198,
+          "lng": 25.595885
+        },
+        {
+          "venue_no": 49,
+          "name": "Гастропаб Вибагливий Хлоп",
+          "address": "просп. Злуки, 8, Тернопіль",
+          "lat": 49.560704,
+          "lng": 25.618279
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 46,
+          "name": "Faine Misto",
+          "address": "б-р Т. Шевченка, 23, Тернопіль",
+          "lat": 49.552781,
+          "lng": 25.595411
+        },
+        {
+          "venue_no": 48,
+          "name": "Beer Hub",
+          "address": "просп. Степана Бандери, 36, Тернопіль",
+          "lat": 49.551825,
+          "lng": 25.612453
+        }
+      ],
+      "criterion": "Craft or house-brewed beer is stated (44 own beer, 45 local craft, 47 craft pub, 49 craft beer). Borderline: wide beer selection without 'craft' (48) and a generic pub-pizzeria (46).",
+      "data_gap": false
+    },
+    "q09": {
+      "relevant": [
+        {
+          "venue_no": 1,
+          "name": "Карма Кава (Modern Society)",
+          "address": "вул. Валова, 5, Тернопіль",
+          "lat": 49.552061,
+          "lng": 25.593127
+        },
+        {
+          "venue_no": 16,
+          "name": "STARCOFFEE",
+          "address": "вул. Гетьмана Сагайдачного, 8, Тернопіль",
+          "lat": 49.553212,
+          "lng": 25.59273
+        },
+        {
+          "venue_no": 25,
+          "name": "Daily Rest",
+          "address": "пл. Героїв Євромайдану, 3, Тернопіль",
+          "lat": 49.549161,
+          "lng": 25.592691
+        },
+        {
+          "venue_no": 50,
+          "name": "Коза На пошті",
+          "address": "вул. Чорновола, 4, Тернопіль",
+          "lat": 49.552988,
+          "lng": 25.597311
+        },
+        {
+          "venue_no": 67,
+          "name": "B&B Community",
+          "address": "вул. Олени Кульчицької, 5, Тернопіль",
+          "lat": 49.552421,
+          "lng": 25.59597
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 3,
+          "name": "Карма Кава",
+          "address": "вул. Гетьмана Сагайдачного, 13, Тернопіль",
+          "lat": 49.552454,
+          "lng": 25.592174
+        },
+        {
+          "venue_no": 18,
+          "name": "Кав'ярня Блажевських",
+          "address": "вул. Грушевського, 1, Тернопіль",
+          "lat": 49.553881,
+          "lng": 25.593481
+        },
+        {
+          "venue_no": 54,
+          "name": "Хліб з маслом",
+          "address": "вул. Корольова, Тернопіль",
+          "lat": 49.553,
+          "lng": 25.648125
+        },
+        {
+          "venue_no": 55,
+          "name": "Skorynka",
+          "address": "вул. Медова, 20, Тернопіль",
+          "lat": 49.547114,
+          "lng": 25.592427
+        },
+        {
+          "venue_no": 68,
+          "name": "DIM Bakery",
+          "address": "б-р Т. Шевченка, 27, Тернопіль",
+          "lat": 49.551862,
+          "lng": 25.595835
+        }
+      ],
+      "criterion": "Breakfast is stated (1, 25, 50, 67) or the place opens early and is popular with students (16). Borderline: pastry places that suggest a morning bite but never mention breakfast.",
+      "data_gap": false
+    },
+    "q10": {
+      "relevant": [
+        {
+          "venue_no": 18,
+          "name": "Кав'ярня Блажевських",
+          "address": "вул. Грушевського, 1, Тернопіль",
+          "lat": 49.553881,
+          "lng": 25.593481
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 2,
+          "name": "Skavaridka",
+          "address": "вул. Валова, 1, Тернопіль",
+          "lat": 49.552344,
+          "lng": 25.592874
+        },
+        {
+          "venue_no": 10,
+          "name": "Kav'yarnya Fabula",
+          "address": "вул. Білогірська, 8, Тернопіль",
+          "lat": 49.540851,
+          "lng": 25.592157
+        },
+        {
+          "venue_no": 19,
+          "name": "Bude solodko",
+          "address": "б-р Т. Шевченка, 21, Тернопіль",
+          "lat": 49.553804,
+          "lng": 25.595293
+        },
+        {
+          "venue_no": 68,
+          "name": "DIM Bakery",
+          "address": "б-р Т. Шевченка, 27, Тернопіль",
+          "lat": 49.551862,
+          "lng": 25.595835
+        }
+      ],
+      "criterion": "Cakes are made to order (18) or the place is a bakery-confectionery with cakes (68). Borderline: signature cake or many desserts but no order service stated.",
+      "data_gap": false
+    },
+    "q11": {
+      "relevant": [
+        {
+          "venue_no": 24,
+          "name": "СТАРИЙ МЛИН",
+          "address": "вул. Бродівська, 1а, Тернопіль",
+          "lat": 49.559827,
+          "lng": 25.599931
+        },
+        {
+          "venue_no": 27,
+          "name": "Три Миколи",
+          "address": "вул. Торговиця, 1а, Тернопіль",
+          "lat": 49.543244,
+          "lng": 25.601727
+        },
+        {
+          "venue_no": 36,
+          "name": "Гуцульщина",
+          "address": "вул. Об'їзна, 7, Тернопіль",
+          "lat": 49.532589,
+          "lng": 25.626138
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 11,
+          "name": "Stone Street Кафе",
+          "address": "вул. Руська, 18, Тернопіль",
+          "lat": 49.550514,
+          "lng": 25.590629
+        },
+        {
+          "venue_no": 31,
+          "name": "MIRAX",
+          "address": "вул. 15-го Квітня, 28В, Тернопіль",
+          "lat": 49.562973,
+          "lng": 25.647931
+        },
+        {
+          "venue_no": 35,
+          "name": "ROAD (Роуд)",
+          "address": "вул. Об'їзна, 19, Тернопіль",
+          "lat": 49.528902,
+          "lng": 25.61339
+        },
+        {
+          "venue_no": 44,
+          "name": "Kovcheg",
+          "address": "вул. Торговиця, 5А, Тернопіль",
+          "lat": 49.547745,
+          "lng": 25.584945
+        }
+      ],
+      "criterion": "Authentic Ukrainian theme is explicit: museum-restaurant about Ukrainian history (24), Ukrainian cuisine family restaurant (27), Carpathian-style Ukrainian cuisine with live music (36). Borderline: Ukrainian/home cooking without a showcase angle, or tourist-oriented non-Ukrainian cafe (11).",
+      "data_gap": false
+    },
+    "q12": {
+      "relevant": [
+        {
+          "venue_no": 65,
+          "name": "Cafe Mone",
+          "address": "вул. Гетьмана Сагайдачного, 6а, Тернопіль",
+          "lat": 49.553121,
+          "lng": 25.593592
+        }
+      ],
+      "borderline": [],
+      "criterion": "Only 65 states gluten-free and lactose-free healthy food.",
+      "data_gap": true
+    },
+    "q13": {
+      "relevant": [
+        {
+          "venue_no": 39,
+          "name": "Kushtuy",
+          "address": "вул. Крушельницької, 17а, Тернопіль",
+          "lat": 49.557743,
+          "lng": 25.594517
+        },
+        {
+          "venue_no": 66,
+          "name": "ANTICA Eatery",
+          "address": "вул. 15-го Квітня, 2м, Тернопіль",
+          "lat": 49.550637,
+          "lng": 25.636277
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 28,
+          "name": "Trattoria Parmigiano",
+          "address": "вул. Гетьмана Сагайдачного, 8, Тернопіль",
+          "lat": 49.553219,
+          "lng": 25.593254
+        },
+        {
+          "venue_no": 43,
+          "name": "Lokal'",
+          "address": "б-р Т. Шевченка, 5, Тернопіль",
+          "lat": 49.555546,
+          "lng": 25.595703
+        }
+      ],
+      "criterion": "Pizza AND a nice or stylish interior are both stated: 39 (pizzeria with a pleasant interior), 66 (pizza and pasta, stylish interior). Borderline: pizza places with no interior statement (28, 43).",
+      "data_gap": false
+    },
+    "q14": {
+      "relevant": [
+        {
+          "venue_no": 27,
+          "name": "Три Миколи",
+          "address": "вул. Торговиця, 1а, Тернопіль",
+          "lat": 49.543244,
+          "lng": 25.601727
+        },
+        {
+          "venue_no": 30,
+          "name": "Володар",
+          "address": "вул. Сергія Корольова, 57, Тернопіль",
+          "lat": 49.546842,
+          "lng": 25.548695
+        },
+        {
+          "venue_no": 36,
+          "name": "Гуцульщина",
+          "address": "вул. Об'їзна, 7, Тернопіль",
+          "lat": 49.532589,
+          "lng": 25.626138
+        },
+        {
+          "venue_no": 58,
+          "name": "Бахус",
+          "address": "вул. Ген. Мирона Тарнавського, 26а, Тернопіль",
+          "lat": 49.565047,
+          "lng": 25.634133
+        },
+        {
+          "venue_no": 61,
+          "name": "Панська Садиба",
+          "address": "вул. Шумська, 5, с. Байківці, Тернопільський р-н",
+          "lat": 49.576274,
+          "lng": 25.66953
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 24,
+          "name": "СТАРИЙ МЛИН",
+          "address": "вул. Бродівська, 1а, Тернопіль",
+          "lat": 49.559827,
+          "lng": 25.599931
+        },
+        {
+          "venue_no": 25,
+          "name": "Daily Rest",
+          "address": "пл. Героїв Євромайдану, 3, Тернопіль",
+          "lat": 49.549161,
+          "lng": 25.592691
+        },
+        {
+          "venue_no": 32,
+          "name": "Kafe Druh",
+          "address": "вул. 15-го Квітня, 2м, Тернопіль",
+          "lat": 49.550789,
+          "lng": 25.636434
+        }
+      ],
+      "criterion": "Banquet hall or banquet service is stated (27, 30, 36, 58, 61). Borderline: large/multi-hall venues without a banquet statement.",
+      "data_gap": false
+    },
+    "q15": {
+      "relevant": [
+        {
+          "venue_no": 31,
+          "name": "MIRAX",
+          "address": "вул. 15-го Квітня, 28В, Тернопіль",
+          "lat": 49.562973,
+          "lng": 25.647931
+        },
+        {
+          "venue_no": 75,
+          "name": "Daily Dose Coffee (Привокзальна)",
+          "address": "Привокзальна площа, 1, Тернопіль",
+          "lat": 49.553408,
+          "lng": 25.600392
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 42,
+          "name": "Flamingo",
+          "address": "вул. Торговиця, 7, Тернопіль",
+          "lat": 49.543948,
+          "lng": 25.597538
+        }
+      ],
+      "criterion": "Description says it is near the railway station (31 restaurant, 75 second branch near the station, handy before a train). Borderline: near the bus station (42).",
+      "data_gap": false
+    },
+    "q16": {
+      "relevant": [
+        {
+          "venue_no": 52,
+          "name": "Akhtamar",
+          "address": "вул. Микулинецька, 70, с. Велика Березовиця, Тернопільський р-н",
+          "lat": 49.495125,
+          "lng": 25.615282
+        },
+        {
+          "venue_no": 61,
+          "name": "Панська Садиба",
+          "address": "вул. Шумська, 5, с. Байківці, Тернопільський р-н",
+          "lat": 49.576274,
+          "lng": 25.66953
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 44,
+          "name": "Kovcheg",
+          "address": "вул. Торговиця, 5А, Тернопіль",
+          "lat": 49.547745,
+          "lng": 25.584945
+        }
+      ],
+      "criterion": "Outside the city by address and description: outdoors in Velyka Berezovytsia (52), picturesque suburb of Baikivtsi (61). Borderline: view of the pond inside the city (44).",
+      "data_gap": false
+    },
+    "q17": {
+      "relevant": [
+        {
+          "venue_no": 8,
+          "name": "Good Mood Coffee",
+          "address": "б-р Симона Петлюри, 2, Тернопіль",
+          "lat": 49.556035,
+          "lng": 25.642704
+        },
+        {
+          "venue_no": 9,
+          "name": "кав'ярня Remember",
+          "address": "вул. Карпенка, 2, Тернопіль",
+          "lat": 49.541009,
+          "lng": 25.576614
+        },
+        {
+          "venue_no": 16,
+          "name": "STARCOFFEE",
+          "address": "вул. Гетьмана Сагайдачного, 8, Тернопіль",
+          "lat": 49.553212,
+          "lng": 25.59273
+        },
+        {
+          "venue_no": 21,
+          "name": "Edes",
+          "address": "пров. Ген. Тарнавського, 1, Тернопіль",
+          "lat": 49.566248,
+          "lng": 25.638746
+        },
+        {
+          "venue_no": 50,
+          "name": "Коза На пошті",
+          "address": "вул. Чорновола, 4, Тернопіль",
+          "lat": 49.552988,
+          "lng": 25.597311
+        },
+        {
+          "venue_no": 75,
+          "name": "Daily Dose Coffee (Привокзальна)",
+          "address": "Привокзальна площа, 1, Тернопіль",
+          "lat": 49.553408,
+          "lng": 25.600392
+        }
+      ],
+      "borderline": [],
+      "criterion": "Board games, game tables or chess are stated.",
+      "data_gap": false
+    },
+    "q18": {
+      "relevant": [
+        {
+          "venue_no": 19,
+          "name": "Bude solodko",
+          "address": "б-р Т. Шевченка, 21, Тернопіль",
+          "lat": 49.553804,
+          "lng": 25.595293
+        },
+        {
+          "venue_no": 70,
+          "name": "7COFFEE",
+          "address": "Театральний майдан, Тернопіль",
+          "lat": 49.55306,
+          "lng": 25.59426
+        }
+      ],
+      "borderline": [],
+      "criterion": "Description says next to the drama theatre (19) or on Teatralnyi Maidan (70).",
+      "data_gap": false
+    },
+    "q19": {
+      "relevant": [
+        {
+          "venue_no": 1,
+          "name": "Карма Кава (Modern Society)",
+          "address": "вул. Валова, 5, Тернопіль",
+          "lat": 49.552061,
+          "lng": 25.593127
+        },
+        {
+          "venue_no": 15,
+          "name": "Druzi",
+          "address": "Тернопіль, центр",
+          "lat": 49.562938,
+          "lng": 25.591642
+        },
+        {
+          "venue_no": 20,
+          "name": "Мешканці міста",
+          "address": "просп. Злуки, 49, Тернопіль",
+          "lat": 49.557148,
+          "lng": 25.634274
+        },
+        {
+          "venue_no": 59,
+          "name": "Грильова ресторація \"Вугіль\"",
+          "address": "вул. Текстильна, 22, Тернопіль",
+          "lat": 49.576408,
+          "lng": 25.630854
+        },
+        {
+          "venue_no": 69,
+          "name": "Estetica coffee",
+          "address": "просп. Злуки, 10, Тернопіль",
+          "lat": 49.559147,
+          "lng": 25.624229
+        }
+      ],
+      "borderline": [],
+      "criterion": "Description says dog- or animal-friendly.",
+      "data_gap": false
+    },
+    "q20": {
+      "relevant": [
+        {
+          "venue_no": 24,
+          "name": "СТАРИЙ МЛИН",
+          "address": "вул. Бродівська, 1а, Тернопіль",
+          "lat": 49.559827,
+          "lng": 25.599931
+        },
+        {
+          "venue_no": 33,
+          "name": "Ternozavr",
+          "address": "вул. Об'їзна, 12, Тернопіль",
+          "lat": 49.540924,
+          "lng": 25.557197
+        },
+        {
+          "venue_no": 36,
+          "name": "Гуцульщина",
+          "address": "вул. Об'їзна, 7, Тернопіль",
+          "lat": 49.532589,
+          "lng": 25.626138
+        },
+        {
+          "venue_no": 51,
+          "name": "Old Tom Bar",
+          "address": "вул. Січових Стрільців, 5, Тернопіль",
+          "lat": 49.550446,
+          "lng": 25.598272
+        },
+        {
+          "venue_no": 58,
+          "name": "Бахус",
+          "address": "вул. Ген. Мирона Тарнавського, 26а, Тернопіль",
+          "lat": 49.565047,
+          "lng": 25.634133
+        },
+        {
+          "venue_no": 65,
+          "name": "Cafe Mone",
+          "address": "вул. Гетьмана Сагайдачного, 6а, Тернопіль",
+          "lat": 49.553121,
+          "lng": 25.593592
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 5,
+          "name": "Flowering coffee gallery",
+          "address": "вул. Ген. Мирона Тарнавського, 38, Тернопіль",
+          "lat": 49.567202,
+          "lng": 25.639113
+        },
+        {
+          "venue_no": 26,
+          "name": "Flyashka Restoratsiya",
+          "address": "б-р Т. Шевченка, 1, Тернопіль",
+          "lat": 49.556101,
+          "lng": 25.59625
+        }
+      ],
+      "criterion": "Distinct theme stated: museum-restaurant (24), dinosaur hotel theme (33), Carpathian style (36), speakeasy (51), ancient Greek style with an aquarium (58), Monet reproductions (65). Borderline: lots of flowers (5), refined interior (26).",
+      "data_gap": false
+    },
+    "q21": {
+      "relevant": [
+        {
+          "venue_no": 9,
+          "name": "кав'ярня Remember",
+          "address": "вул. Карпенка, 2, Тернопіль",
+          "lat": 49.541009,
+          "lng": 25.576614
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 5,
+          "name": "Flowering coffee gallery",
+          "address": "вул. Ген. Мирона Тарнавського, 38, Тернопіль",
+          "lat": 49.567202,
+          "lng": 25.639113
+        },
+        {
+          "venue_no": 8,
+          "name": "Good Mood Coffee",
+          "address": "б-р Симона Петлюри, 2, Тернопіль",
+          "lat": 49.556035,
+          "lng": 25.642704
+        }
+      ],
+      "criterion": "All three conditions are stated only for 9 (quiet, sockets, board games). Borderline: board games and cosy but no sockets (8), laptop-friendly but no games (5).",
+      "data_gap": false
+    },
+    "q22": {
+      "relevant": [
+        {
+          "venue_no": 28,
+          "name": "Trattoria Parmigiano",
+          "address": "вул. Гетьмана Сагайдачного, 8, Тернопіль",
+          "lat": 49.553219,
+          "lng": 25.593254
+        },
+        {
+          "venue_no": 57,
+          "name": "КЛУБ Файного Міста",
+          "address": "вул. Олени Кульчицької, 1, Тернопіль",
+          "lat": 49.552403,
+          "lng": 25.595397
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 11,
+          "name": "Stone Street Кафе",
+          "address": "вул. Руська, 18, Тернопіль",
+          "lat": 49.550514,
+          "lng": 25.590629
+        },
+        {
+          "venue_no": 42,
+          "name": "Flamingo",
+          "address": "вул. Торговиця, 7, Тернопіль",
+          "lat": 49.543948,
+          "lng": 25.597538
+        },
+        {
+          "venue_no": 66,
+          "name": "ANTICA Eatery",
+          "address": "вул. 15-го Квітня, 2м, Тернопіль",
+          "lat": 49.550637,
+          "lng": 25.636277
+        }
+      ],
+      "criterion": "Italian cuisine AND terrace: 28 (Italian, summer terrace), 57 (European with Italian accent, big terrace). Borderline: Italian without a stated terrace.",
+      "data_gap": false
+    },
+    "q23": {
+      "relevant": [
+        {
+          "venue_no": 34,
+          "name": "Neo Rum",
+          "address": "вул. Максима Кривоноса, 2б, Тернопіль",
+          "lat": 49.546486,
+          "lng": 25.564147
+        },
+        {
+          "venue_no": 50,
+          "name": "Коза На пошті",
+          "address": "вул. Чорновола, 4, Тернопіль",
+          "lat": 49.552988,
+          "lng": 25.597311
+        },
+        {
+          "venue_no": 57,
+          "name": "КЛУБ Файного Міста",
+          "address": "вул. Олени Кульчицької, 1, Тернопіль",
+          "lat": 49.552403,
+          "lng": 25.595397
+        },
+        {
+          "venue_no": 62,
+          "name": "YOUNG",
+          "address": "вул. Олени Кульчицької, 2А, Тернопіль",
+          "lat": 49.552222,
+          "lng": 25.595833
+        }
+      ],
+      "borderline": [],
+      "criterion": "A hookah is explicitly stated.",
+      "data_gap": false
+    },
+    "q24": {
+      "relevant": [],
+      "borderline": [
+        {
+          "venue_no": 65,
+          "name": "Cafe Mone",
+          "address": "вул. Гетьмана Сагайдачного, 6а, Тернопіль",
+          "lat": 49.553121,
+          "lng": 25.593592
+        }
+      ],
+      "criterion": "No description mentions vegan food; expected behaviour is a low-confidence or empty answer. Borderline: healthy-food cafe (65) is not vegan.",
+      "data_gap": true
+    },
+    "q25": {
+      "relevant": [
+        {
+          "venue_no": 13,
+          "name": "Lyapota",
+          "address": "вул. Руська, 56а, Тернопіль",
+          "lat": 49.550597,
+          "lng": 25.600319
+        },
+        {
+          "venue_no": 31,
+          "name": "MIRAX",
+          "address": "вул. 15-го Квітня, 28В, Тернопіль",
+          "lat": 49.562973,
+          "lng": 25.647931
+        },
+        {
+          "venue_no": 33,
+          "name": "Ternozavr",
+          "address": "вул. Об'їзна, 12, Тернопіль",
+          "lat": 49.540924,
+          "lng": 25.557197
+        }
+      ],
+      "borderline": [
+        {
+          "venue_no": 35,
+          "name": "ROAD (Роуд)",
+          "address": "вул. Об'їзна, 19, Тернопіль",
+          "lat": 49.528902,
+          "lng": 25.61339
+        },
+        {
+          "venue_no": 40,
+          "name": "IQ Pizza (Бандери)",
+          "address": "просп. Степана Бандери, 80, Тернопіль",
+          "lat": 49.54922,
+          "lng": 25.624709
+        }
+      ],
+      "criterion": "Budget or set-lunch format is stated: budget canteen-style cafe (13), set lunches (31), affordable prices (33). Borderline: home-style cooking (35) and the cheapest pizza chain branch (40, price level $).",
+      "data_gap": false
+    }
+  }
+}
