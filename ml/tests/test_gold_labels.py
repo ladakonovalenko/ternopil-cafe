@@ -46,3 +46,24 @@ def test_no_personal_data_fields_in_the_label_files():
     text = json.dumps([QUERIES, LABELS], ensure_ascii=False).lower()
     for forbidden in ("author_name", "ip_hash", "edit_token", "comment", "password", "api_key"):
         assert forbidden not in text
+
+
+def test_match_venue_handles_latin_vs_ukrainian_spelling_and_shared_addresses():
+    import pandas as pd
+    from common import match_venue, translit
+
+    assert translit("Кафе Друг") == "kafe druh" and translit("Скаварідка") == "skavaridka" and translit("Тернозавр") == "ternozavr"
+    venues = pd.DataFrame([
+        {"id": 1, "name": "Кафе Друг", "address": "вул. 15-го Квітня, 2м, Тернопіль", "lat": 49.550789, "lng": 25.636434},
+        {"id": 2, "name": "Сусідня кав'ярня", "address": "вул. 15-го Квітня, 2а, Тернопіль", "lat": 49.55080, "lng": 25.63640},
+        {"id": 3, "name": "Тернозавр", "address": "вул. Об'їзна, 12, Тернопіль", "lat": 49.540924, "lng": 25.557197},
+        {"id": 4, "name": "Інший заклад", "address": "вул. Об'їзна, 12, Тернопіль", "lat": 49.540930, "lng": 25.557190},   # same building
+        {"id": 5, "name": "Скаварідка", "address": "вул. Валова, 1, Тернопіль", "lat": 49.552344, "lng": 25.592874},
+        {"id": 6, "name": "Far away", "address": "вул. Інша, 1, Тернопіль", "lat": 49.60, "lng": 25.70},
+    ])
+    mk = lambda n, a, la, ln: {"name": n, "address": a, "lat": la, "lng": ln}
+    assert match_venue(mk("Kafe Druh", "вул. 15-го Квітня, 2м, Тернопіль", 49.550789, 25.636434), venues) == 1   # same address wins over a closer name
+    assert match_venue(mk("Ternozavr", "вул. Об'їзна, 12, Тернопіль", 49.540924, 25.557197), venues) == 3        # two venues, one building: transliteration decides
+    assert match_venue(mk("Skavaridka", "вул. Валова, 1, Тернопіль", 49.552344, 25.592874), venues) == 5
+    assert match_venue(mk("Кафе Друг", "x", 0, 0), venues) == 1                                                  # exact name
+    assert match_venue(mk("Ghost", "вул. Ніде, 1, Тернопіль", 50.0, 26.0), venues) is None                        # nothing near
