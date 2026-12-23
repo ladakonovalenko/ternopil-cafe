@@ -10,9 +10,9 @@ This module answers three practical questions with measurements instead of opini
 2. **Is there a learnable signal?** (a properly validated model, including an honest "no" when the data is too small)
 3. **Is RAG worth it?** (semantic search with pgvector + a RAG endpoint, compared with the existing approach on recall, tokens, cost and latency)
 
-> **Status of the numbers.** The notebooks in git are committed *without outputs* on purpose. The sandbox they were developed in had no access to the
-> real database, so every executed result I saw came from a synthetic stand-in dataset and stand-in embeddings (the notebooks print a red banner in that mode).
-> The **Results** section below is therefore a template: run the pipeline on your dev branch and paste your numbers.
+> **Status of the numbers.** The notebooks in git are committed *without outputs* on purpose. The **Results** section below holds numbers from one real run:
+> the dev-run on a Neon dev branch (a copy of production, 76 venues, 6 reviews) with real `gemini-embedding-001` embeddings and real Gemini calls (127 of the 300-request budget).
+> Notebooks run without a database or key print a red banner and use a stand-in dataset; numbers from that mode are never quoted here.
 
 ## Architecture
 
@@ -114,56 +114,78 @@ Retrieval quality is measured two ways, deliberately:
    * **Metrics:** Precision@k, Recall@k (capped at k/|R| when |R| > k), Hit@k for k = 3, 5, 10, and MRR, with **95 % bootstrap confidence intervals** resampling queries.
      With about 24 scored queries the intervals are wide; that is the honest uncertainty.
    * A query with no relevant venue ("vegan menu") is not scored; instead the notebook checks whether its best similarity is clearly lower than for queries that do have answers.
-   * **Matching.** Labelled venues are matched to the dataset by name, falling back to coordinates, because the production database names some venues differently from `venues.json`.
+   * **Matching.** Labelled venues are matched to the dataset by exact normalised name, then by coordinates (within 40 m), then, among venues sharing a building, by address or the clearly most similar (also transliterated) name, because the labels spell some venues in Latin ("Kafe Druh") and the production database in Ukrainian. In the real run 66 of 67 labelled venues matched; the one that did not ("Ternozavr") is still counted as relevant in the labels but cannot be retrieved, so q20 and q25 have slightly lower ceilings. This affects 2 of 24 scored queries.
    * **Error analysis.** For the worst queries the notebook derives hypotheses automatically (data gap, capped by k, label strictness, vocabulary gap, ranking).
 
 The notebook also reports how much the rule-based labels overstated the scores (unpaired over all queries, and label agreement on topic-matched pairs).
 
 ## Results
 
-Fill these in after running the pipeline on your dev branch (`03_rag_embeddings.ipynb` prints all of them). Do not copy numbers from a run in demo mode.
+One real run, 2026-12-23: Neon dev branch (copy of production, 76 venues, 6 reviews), `gemini-embedding-001` (768-d, cosine, pgvector HNSW), `gemini-3.1-flash-lite` for generation.
+Mean [95 % bootstrap CI over queries, 5000 resamples, seed 7]. Numbers are exactly those printed by notebook 03 and stored in `ml/data/gold_summary.json` (git-ignored).
 
-**Gold set, offline run with stand-in embeddings (TF-IDF + SVD, *not* Gemini).** The labels and venue descriptions are real, the embeddings are a stand-in, so this only shows that the evaluation works end to end. It says nothing about `gemini-embedding-001`. Mean [95 % bootstrap CI] over 24 scored queries:
+### Retrieval, gold set (24 scored queries, blind LLM labels, borderline = miss)
 
-| | lexical TF-IDF | dense (stand-in) |
+| | lexical TF-IDF | dense (Gemini + pgvector) |
 |---|---|---|
-| Recall@5 | 0.61 [0.45, 0.75] | 0.63 [0.49, 0.77] |
-| Precision@5 | 0.38 [0.25, 0.49] | 0.41 [0.29, 0.53] |
-| MRR | 0.78 [0.64, 0.91] | 0.80 [0.65, 0.92] |
+| Precision@5 | 0.29 [0.19, 0.40] | 0.37 [0.27, 0.47] |
+| Recall@5 | 0.49 [0.34, 0.64] | 0.58 [0.45, 0.71] |
+| Hit@3 | 0.67 [0.46, 0.83] | 0.92 [0.79, 1.00] |
+| MRR | 0.56 [0.41, 0.71] | 0.78 [0.64, 0.91] |
 
-Paired difference dense − lexical: Recall@5 +0.03 [+0.00, +0.06], Precision@5 +0.03 [+0.00, +0.08], MRR +0.02 [−0.01, +0.05]; every interval includes (or touches) 0, so no real difference can be claimed on this query set.
-Note how fragile this is: before the single label change in the human review, the Recall@5 and Precision@5 intervals just excluded 0 (+0.05 [+0.01, +0.10] and +0.04 [+0.01, +0.08]). With ~24 queries one label can flip such a verdict, which is why the intervals are reported at all. After the dev run with real Gemini embeddings, replace this block with the real numbers.
+**Paired difference dense - lexical (same queries):**
+Recall@5 +0.08 [-0.03, +0.21] (includes 0), Precision@5 +0.08 [0.00, +0.16] (the lower edge is 0 up to rounding, so not shown to be real), MRR +0.22 [+0.07, +0.38] (excludes 0).
+**What can be claimed:** dense retrieval ranks the first relevant venue higher (MRR). A gain in Precision@5 / Recall@5 is plausible but **not established** with 24 queries.
+With borderline venues counted as relevant (lenient), dense / lexical: P@5 0.48 / 0.38, R@5 0.47 / 0.42, MRR 0.83 / 0.64, Hit@3 0.96 / 0.67.
 
-**Real results: not produced yet.** They need a Neon dev branch and a Gemini key (the dev-run below). Notebook 03 prints every number in this table, and
-`python ml/scripts/resume_line.py` turns the real ones into the CV line. Nothing in the table is estimated or copied from the stand-in; empty cells are intentionally empty.
+### Silver (rule-based) set, 14 scored queries: optimistic, do not quote as the headline
 
-| Question | Metric | Value |
+Dense / lexical: P@5 0.74 / 0.60, R@5 0.36 / 0.29, MRR 0.96 / 0.83; paired P@5 +0.14 [+0.01, +0.29].
+The rules overstated dense P@5 by +0.38 [+0.18, +0.56] compared with the gold labels (unpaired, different query sets). This is why the gold set exists.
+
+### Other retrieval checks
+
+* The answer-less query ("vegan menu", q24) cannot be separated by a similarity threshold: its best cosine is 0.695 versus a median of 0.710 over answerable queries (range 0.652-0.755); it is above only 29 % of them.
+* The nearest neighbour of a venue has the same category for 87 % of venues (majority-class baseline 43 %).
+* pgvector top-5 equals the in-memory numpy top-5 for 25 of 25 queries.
+* Automatic error analysis of the weak queries: vocabulary gap 12, label strictness 10, ranking 3, data gap 2. Worst: q04 (first relevant venue at rank 39), q10, q20, q14, q19.
+
+### RAG versus "all venues in the prompt" (gold queries, measured)
+
+| Question | all venues in prompt | RAG top-5 |
 |---|---|---|
-| Dense vs. lexical retrieval, silver | Precision@5 / Recall@5 / MRR (n = _ queries) | _ / _ / _  vs  _ / _ / _ |
-| Dense vs. lexical retrieval, **gold** | Precision@5 / Recall@5 / MRR (n = _ scored queries) | _ / _ / _  vs  _ / _ / _ |
-| How much did the rules overstate? | rules − gold, Precision@5, 95 % CI | _ [_, _] |
-| Answer quality, all-venues vs. RAG top-5 (gold) | precision / recall of the returned list | _ / _  vs  _ / _ |
-| Is the difference real? | 95 % bootstrap CI of ΔP@5 | [_, _] |
-| Price-level model | CV ROC-AUC (best) vs. baseline 0.50 | _ |
-| Rating model | feasible? (venues with ≥ 3 reviews) | _ |
-| Tokens per query, 75 venues | all-venues prompt vs. RAG top-5 | _ vs _ |
-| Cost per 1,000 queries | all-venues vs. RAG | $_ vs $_ |
-| Latency of the RAG request (needs the dev-run) | p50 / p95: embedding + pgvector + generation = total | _ / _ s = _ + _ + _ |
-| Latency, all-venues design | p50 / p95, generation only | _ / _ s |
-| Smoke test of the endpoint (12 queries x 2 modes) | calls answered / fell back to the old search | _ / _ |
+| Answer precision / recall (gold) | 0.60 [0.50, 0.71] / 0.77 [0.66, 0.87] | 0.61 [0.46, 0.76] / 0.55 [0.42, 0.69] |
+| Input tokens per query (76 venues) | about 12,900 | about 1,000 (13x fewer) |
+| Cost per 1,000 queries (assumed list prices, not re-verified) | $3.58 | $0.44 (88 % cheaper) |
+| Latency p50 / p95, s | 1.90 / 4.89 (generation only) | 1.82 / 3.66 total = embed 0.35 + pgvector 0.47 + generation 1.00 |
+
+RAG's recall is capped by retrieval (R@5 0.58), which is why its answer recall (0.55) is below the all-venues prompt (0.77). At 76 venues RAG wins on cost, not on quality; stuffing the catalogue is still reasonable at this size.
+One all-venues call took 56.6 s with no retry (a genuine Gemini latency spike); it inflates the mean (4.4 s) but not the percentiles. The free Gemini tier also returned several 503 "overloaded" responses; the scripts retry them and the retry pauses are excluded from the latency numbers.
+
+### Endpoint smoke test (local backend, dev branch, flag on for that process only)
+
+24 of 24 requests answered with HTTP 200 (12 queries x 2 modes). The off-topic query ("buy a phone") correctly fell back to plain `semantic` search; one RAG answer came back without explanations. Median latency: retrieve 1.24 s, RAG 2.4 s (the very first RAG call took 16.8 s: cold start).
+
+### Models on the tabular data
+
+| Question | Result |
+|---|---|
+| Rating model | not feasible: the dev branch has 6 reviews on 5 venues (the notebook states the minimum of 3 reviews per venue); the notebook reports this instead of fitting a model |
+| Price-level model | CV ROC-AUC: see the output of notebook 02 (not copied here) |
+
 
 Figures are written to `ml/figures/` when the notebooks run on real data (`eda_*.png`, `model_*.png`, `rag_*.png`).
 
 ## Limitations (read these before quoting any number)
 
-* **Tiny data.** ~75 venues, a handful of reviews. Confidence intervals are wide; the locked test set has ~15 rows, so one venue moves the score a lot.
+* **Tiny data.** 76 venues, 6 reviews. Confidence intervals are wide; the locked test set has ~15 rows, so one venue moves the score a lot.
 * **Silver-standard relevance.** Relevant venues in section 4 of the notebook are defined by rules over tags/category/description, which are also part of the embedded text → those scores are optimistic.
 * **The gold labels come from an LLM annotator, not an independent human**, and from short descriptions only (no opening hours, tags or districts), so some queries (late-night, vegan) have a data gap by design. ~24 scored queries still give wide intervals. The owner's spot-check changed one label; it was not a second full annotation, so treat the labels as reviewed but not independently validated.
 * **RAG's win at this scale is mostly cost.** With ~75 venues the whole catalogue fits in a prompt; RAG becomes *necessary* when the catalogue outgrows the context window,
   when cost/latency must stay flat as it grows, or when long prompts hurt accuracy.
 * **RAG adds a failure mode:** if retrieval misses the right venue, the LLM cannot recover it. This is why recall@k is tracked and the fallback exists.
 * **New venues are invisible to semantic search until `build_embeddings.py` is re-run** (it only re-embeds changed rows). A trigger on create/update is a natural next step.
-* Token counts are estimates unless `ML_RUN_LLM_EVAL=1` was used; the embedding price is from a third-party table and should be verified.
+* Token counts in the Results section are measured (`dev_latency.py`); the prices used for the cost row are assumed list prices and should be verified before quoting the dollars.
 * Reviews are not part of the embedded text (too sparse, change often).
 
 ## How to run (Windows PowerShell)
