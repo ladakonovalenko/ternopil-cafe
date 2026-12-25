@@ -193,3 +193,90 @@ def test_budget_ensure_creates_a_separate_counter_and_never_resets_it(tmp_path):
     assert budget.status(p) == {"cap": 400, "used": 5, "log": budget.status(p)["log"]}
     with pytest.raises(budget.BudgetExceeded):
         budget.check(396, p)
+
+
+# ------------------------------------------------------------------------------------------------ the blind labelling tool
+import threading  # noqa: E402
+import urllib.error  # noqa: E402
+import urllib.request  # noqa: E402
+
+import label  # noqa: E402
+
+
+def _fake_answers(tmp_path, n=4):
+    rows = []
+    for i in range(1, n + 1):
+        ctx = [{"id": j, "name": f"Заклад {j}", "category": "кав'ярня", "district": "Центр", "tags": ["кава"], "description": f"Опис {j}",
+                "address": "вул. Тестова", "price_level": "$"} for j in range(1, 4)]
+        picks = [] if i == 2 else [{"venue_id": 1, "reason": "Кава."}]
+        rows.append({"answer_id": f"q{i:02d}:v0", "query_id": f"q{i:02d}", "query": f"запит {i}", "kind": "no_answer", "split": "test",
+                     "prompt_version": "v0", "prompt_sha256": "abc", "generator_model": "m", "context": ctx, "raw_output": "RAW",
+                     "parse_ok": True, "picks": picks, "dropped_ids": [9] if i == 1 else [], "shown_as": "semantic_rag"})
+    rows.append({**rows[0], "answer_id": "q01:v1", "prompt_version": "v1"})                 # another prompt version must not appear
+    p = tmp_path / "answers.jsonl"
+    p.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    return p
+
+
+def _serve(tmp_path):
+    srv = label.create_server(_fake_answers(tmp_path), tmp_path / "human_labels.json", port=0)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return srv, f"http://127.0.0.1:{srv.server_address[1]}"
+
+
+def _post(url, body, headers=None):
+    h = {"Content-Type": "application/json", "X-Label-Tool": "1", **(headers or {})}
+    req = urllib.request.Request(url + "/api/label", data=json.dumps(body).encode(), headers=h, method="POST")
+    try:
+        with urllib.request.urlopen(req) as r:
+            return r.status, json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        return e.code, json.loads(e.read())
+
+
+def test_label_tool_is_blind_shuffled_and_saves_progress(tmp_path):
+    srv, url = _serve(tmp_path)
+    try:
+        state = json.loads(urllib.request.urlopen(url + "/api/state").read())
+        assert state["total"] == 4 and len(state["items"]) == 4                        # only v0
+        forbidden = {"kind", "split", "prompt_sha256", "generator_model", "judge", "verdict", "shown_as"}
+        for it in state["items"]:
+            assert not forbidden & set(it), "the labeller must not see kind, split or anything from a judge"
+        order1 = [i["answer_id"] for i in state["items"]]
+        assert sorted(order1) == ["q01:v0", "q02:v0", "q03:v0", "q04:v0"]
+        assert order1 == [a["answer_id"] for a in label.shuffled(label.read_answers(tmp_path / "answers.jsonl"))]    # a fixed, reproducible order
+        assert next(i for i in state["items"] if i["answer_id"] == "q01:v0")["dropped_count"] == 1
+        assert next(i for i in state["items"] if i["answer_id"] == "q01:v0")["picks"] == [{"venue_id": 1, "name": "Заклад 1", "reason": "Кава."}]
+
+        ok = {"answer_id": "q01:v0", "faithfulness": "pass", "relevance": "fail", "completeness": "pass", "language": "pass", "comment": "тераси немає"}
+        assert _post(url, ok) == (200, {"saved": True, "labelled": 1})
+        saved = json.loads((tmp_path / "human_labels.json").read_text(encoding="utf-8"))["labels"]["q01:v0"]
+        assert saved["overall"] == "fail" and saved["comment"] == "тераси немає"      # overall = faithfulness and relevance
+        assert _post(url, {**ok, "answer_id": "q03:v0", "relevance": "pass"})[0] == 200
+        assert json.loads((tmp_path / "human_labels.json").read_text(encoding="utf-8"))["labels"]["q03:v0"]["overall"] == "pass"
+        state2 = json.loads(urllib.request.urlopen(url + "/api/state").read())
+        assert set(state2["labels"]) == {"q01:v0", "q03:v0"}                           # progress survives a reload
+    finally:
+        srv.shutdown()
+
+
+def test_label_tool_rejects_bad_input_foreign_hosts_and_missing_header(tmp_path):
+    srv, url = _serve(tmp_path)
+    try:
+        good = {"answer_id": "q01:v0", "faithfulness": "pass", "relevance": "pass", "completeness": "pass", "language": "pass"}
+        assert _post(url, {**good, "relevance": "maybe"})[0] == 400
+        assert _post(url, {**good, "answer_id": "nope"})[0] == 400
+        assert _post(url, {k: v for k, v in good.items() if k != "language"})[0] == 400
+        assert _post(url, good, headers={"X-Label-Tool": "0"})[0] == 403                  # a foreign web page cannot post labels
+        assert _post(url, good, headers={"Host": "evil.example"})[0] == 403               # DNS-rebinding style Host
+        assert not (tmp_path / "human_labels.json").exists()
+        assert srv.server_address[0] == "127.0.0.1"                                       # never listens on the network
+    finally:
+        srv.shutdown()
+
+
+def test_label_tool_never_touches_judge_files():
+    code = (LJ / "label.py").read_text(encoding="utf-8").split('"""', 2)[2]               # the code after the docstring
+    for forbidden in ("judge_results", "judge.py", "import judge", "judge_cache"):
+        assert forbidden not in code and forbidden not in (LJ / "label_ui.html").read_text(encoding="utf-8")
+    assert "answers.jsonl" in code and "human_labels.json" in code                          # the only data files it reads and writes
