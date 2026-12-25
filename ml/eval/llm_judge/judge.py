@@ -35,6 +35,7 @@ from lj_common import budget  # noqa: E402
 
 import devguard  # noqa: E402
 
+GEMMA_MIN_SLEEP = 20.0                            # free-tier TPM of Gemma (16K) allows about 3 judge requests a minute
 DEFAULT_JUDGE_MODEL = "gemini-3.5-flash"          # stable, different from and larger than the generator; see README section 5
 CACHE = lj.CACHE_DIR / "judge_cache.json"
 RUBRIC = HERE / "RUBRIC.md"
@@ -107,6 +108,8 @@ def parse_judge_json(text: str, pick_ids: set[int]) -> dict:
     raw = (text or "").strip()
     if raw.startswith("```"):
         raw = raw.strip("`").removeprefix("json").strip()
+    if not raw.startswith("{") and "{" in raw and "}" in raw:       # models without a JSON mode may add a sentence around the object
+        raw = raw[raw.index("{"): raw.rindex("}") + 1]
     try:
         data = json.loads(raw)
     except json.JSONDecodeError as e:
@@ -228,7 +231,7 @@ def list_models(client) -> list[str]:
     out = []
     for m in client.models.list():
         actions = getattr(m, "supported_actions", None) or []
-        if "generateContent" in actions and "gemini" in m.name:
+        if "generateContent" in actions and ("gemini" in m.name or "gemma" in m.name):
             out.append(m.name.removeprefix("models/"))
     return sorted(out)
 
@@ -293,6 +296,9 @@ def run(args, gemini_factory=None) -> int:
     if not args.yes and input("Send these requests to Gemini? [y/N] ").lower() != "y":
         sys.exit("Cancelled.")
 
+    if model.startswith("gemma") and args.sleep < GEMMA_MIN_SLEEP:
+        print(f"Gemma models have a 16K input-tokens-per-minute free limit (one judge request is ~3.7K): pausing {GEMMA_MIN_SLEEP:.0f} s between requests.")
+        args.sleep = GEMMA_MIN_SLEEP
     catalogue = [v["name"] for v in lj.load_venues()] if (lj.DATA_DIR / "venues.csv").exists() else None
     if gemini_factory is None:
         key = os.environ.get("GEMINI_API_KEY") or sys.exit("GEMINI_API_KEY is not set (ml/.env).")

@@ -444,3 +444,33 @@ def test_daily_quota_429_stops_at_once_and_a_transient_429_is_still_retried():
 
     g2 = lj.Gemini(None, max_requests=10, sleep=0.0, sleep_fn=lambda s: None)
     assert g2._call(flaky, "y") == "ok" and g2.requests == 3    # a per-minute 429 is retried as before
+
+
+# ------------------------------------------------------------------------------------------------ Gemma as the judge
+def test_parser_extracts_json_surrounded_by_prose_and_gemma_gets_no_json_mode():
+    import judge as jd
+    import lj_common as lj
+
+    good = ('{"claims": [{"venue_id": 1, "claim": "has a terrace", "supported": true, "evidence": "tag"}], '
+            '"relevance": {"verdict": "pass", "reason": "ok"}, "completeness": {"verdict": "pass", "reason": "ok"}, "language": {"verdict": "pass", "reason": "ok"}}')
+    assert jd.parse_judge_json(f"Here is my verdict:\n{good}\nHope it helps.", {1})["relevance"]["verdict"] == "pass"
+    assert jd.parse_judge_json(f"```json\n{good}\n```", {1})["claims"][0]["supported"] is True
+
+    seen = {}
+
+    class R:
+        text, usage_metadata = "{}", None
+
+    class Models:
+        def generate_content(self, model, contents, config):
+            seen[model] = config
+            return R()
+
+    class Client:
+        models = Models()
+
+    g = lj.Gemini(Client(), max_requests=5, sleep=0.0, sleep_fn=lambda s: None)
+    g.generate("gemma-4-31b-it", "p", temperature=0, json_mode=True)
+    g.generate("gemini-3.5-flash", "p", temperature=0, json_mode=True)
+    assert getattr(seen["gemma-4-31b-it"], "response_mime_type", None) is None
+    assert seen["gemini-3.5-flash"].response_mime_type == "application/json"

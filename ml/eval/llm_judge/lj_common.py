@@ -177,7 +177,7 @@ class Gemini:
         cfg = {}
         if temperature is not None:
             cfg["temperature"] = temperature
-        if json_mode:
+        if json_mode and not model.startswith("gemma"):        # JSON mode is not relied on for Gemma: the prompt asks for JSON and the parser extracts it
             cfg["response_mime_type"] = "application/json"
         config = types.GenerateContentConfig(**cfg) if cfg else None
         r = self._call(lambda: self.client.models.generate_content(model=model, contents=prompt, config=config), label)
