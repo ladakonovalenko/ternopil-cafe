@@ -230,3 +230,17 @@ def test_prompt_is_built_with_the_same_construction_for_every_version():
     for v in ("v0", "v1", "v2"):
         full = lj.build_prompt(prompts.get_template(v), [{"id": 1, "name": "A"}], "де кава")
         assert full.startswith(prompts.get_template(v)) and full.endswith("Запит користувача: де кава") and "Знайдені заклади:" in full
+
+
+# ------------------------------------------------------------------------------------------------ judge prompt versions
+def test_judge_prompt_j2_is_j1_plus_one_calibration_block_and_keeps_the_concrete_rule():
+    import judge
+    j1, j2 = judge.JUDGE_PROMPTS["J1"], judge.JUDGE_PROMPTS["J2"]
+    assert j1 != j2 and "CALIBRATION" in j2 and "CALIBRATION" not in j1
+    assert j2.replace(judge._CALIBRATION, "") == j1                                  # nothing else changed
+    assert "must still be stated in the context" in j2                               # concrete conditions are not relaxed
+    for ph in ("{rubric}", "{shape}", "{query}", "{context}", "{answer}"):
+        assert ph in j2
+    ans = {"answer_id": "x:v0", "query": "q", "context": [{"id": 1, "name": "A"}], "picks": [{"venue_id": 1, "reason": "r"}]}
+    assert "CALIBRATION" in judge.build_judge_prompt("J2", ans, "RUBRIC TEXT")
+    assert judge.cache_key("J1", "m", ans, "r") != judge.cache_key("J2", "m", ans, "r")     # J2 never reuses J1 judgements

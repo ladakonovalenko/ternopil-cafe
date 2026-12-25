@@ -79,6 +79,24 @@ ANSWER (picked venues with their reasons; an empty list means the assistant foun
 }
 
 
+# J2 = J1 + one calibration block. Written after reading the dev disagreements of J1 (see README 8.2): of the 9 dev answers where overall differed, 1 (q04) shows the judge being over-literal in a
+# way the rubric does not require (a suitability conclusion and an atmosphere condition were demanded to appear word for word). The block does NOT relax the
+# concrete conditions (a feature, service, cuisine, hours, place, price level): the rubric says those must be stated in the context, and J1 applied that correctly.
+_CALIBRATION = """\
+CALIBRATION (apply it to the claims, to relevance and to completeness):
+a) A bare suitability or evaluative conclusion ("fits X", "ideal for Y", "a good choice for Z") is NOT a separate factual claim when the context states the
+   concrete features that plausibly support it (a cosy, quiet or stylish place, an atmosphere, a type of cuisine, a price level). Mark such a claim
+   unsupported only if it adds a concrete checkable detail that the context lacks (a feature, a service, opening hours, a dish, a place, a number) or if the
+   context contradicts it.
+b) A subjective or atmospheric condition of the QUERY (cosy, beautiful, quiet, stylish, romantic, lively) is confirmed by atmosphere or interior words in
+   that venue's context; do not demand that the query's own word appears there. A CONCRETE condition of the query (a feature, a service, a cuisine,
+   opening hours, a district, a price level) must still be stated in the context, exactly as the rubric says.
+
+"""
+JUDGE_PROMPTS["J2"] = JUDGE_PROMPTS["J1"].replace("3. Return ONLY one JSON object", _CALIBRATION + "3. Return ONLY one JSON object", 1)
+assert JUDGE_PROMPTS["J2"] != JUDGE_PROMPTS["J1"]
+
+
 class JudgeFormatError(ValueError):
     pass
 
