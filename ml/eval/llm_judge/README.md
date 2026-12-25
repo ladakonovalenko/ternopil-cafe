@@ -149,7 +149,22 @@ second, synthetic test (8.4) whose truth is known by construction. The human lab
 2. Freeze the judge prompt. Run it on **test** once (30 answers). Those are the reported numbers.
 3. The same frozen judge scores every generation variant on all 50 queries.
 
-Judge tuning log (filled in as it happens): *not run yet*.
+Judge tuning log (dev only):
+
+| version | what | dev result (20 answers, against the blind human labels) |
+|---|---|---|
+| J1 | first draft: claim-level faithfulness, rubric verbatim | overall: agreement 0.55 [0.35-0.75] vs 0.75 for "always pass", kappa 0.10 [-0.28-0.49]; 7 false fail, 2 false pass. Faithfulness: kappa -0.15 (2 human fails, 4 judge fails). The judge fails 10 of 20, the human 5 of 20 |
+| J2 | J1 + a calibration block (suitability conclusions and atmosphere conditions need not match word for word; concrete conditions still must) | *not run yet* |
+
+**Reading of the J1 disagreements (the author's reading, to be confirmed by the labeller).** Of the 9 answers where overall differs, the written rubric
+supports the judge in 8 and is unclear in 1 (q04). The judge applies the rubric literally ("one of the query's conditions is not confirmed by the fields
+is a fail", the ANTICA / terrace example); the human labels are more forgiving on multi-condition queries (n18 coworking, n20 big screen, q21 sockets,
+n15 late Sunday hours, n02 a venue with only the tag "для дітей") and stricter than the rubric in two places (q17, q22, where the comments use
+preferences or outside knowledge: "other venues would fit better"). The labels also disagree with themselves: q02 fails a venue that has only the tag
+"для дітей", n02 passes the same situation. So a low kappa here is not evidence that the judge is bad; it is evidence that the blind labels follow the rubric
+less strictly than the judge does. This is why the original blind labels stay the primary reference (never edited), and why a second, clearly marked
+adjudicated comparison and a repeat labelling are proposed, not substituted.
+J2 is therefore deliberately a *small* change: it only removes the one over-literal behaviour (q04) and does not relax any concrete condition.
 
 ### 8.3 Generation variants (`prompts.py`)
 
