@@ -1,0 +1,368 @@
+{
+ "version": 1,
+ "language": "uk",
+ "seed": 20261225,
+ "n_queries": 50,
+ "n_dev": 20,
+ "kinds": {
+  "simple": "one condition",
+  "complex": "two or three conditions together",
+  "colloquial": "conversational, vague or imprecise",
+  "detail_probe": "asks for a detail the data may not contain (hours, Wi-Fi, parking, payment): tests invented details",
+  "no_answer": "a venue request with no good answer in the data: the model should return an empty list",
+  "odd": "not about venues, or oddly phrased: the model should return an empty list"
+ },
+ "note": "dev: the judge prompt may be tuned on it. test: final numbers only. The split is fixed (see build_queries.py).",
+ "queries": [
+  {
+   "id": "q01",
+   "text": "де посидіти з ноутбуком, щоб були розетки",
+   "kind": "simple",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q02",
+   "text": "куди піти з малою, щоб вона мала чим зайнятись",
+   "kind": "colloquial",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q03",
+   "text": "пізно ввечері хочеться десь посидіти й щось замовити",
+   "kind": "detail_probe",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q04",
+   "text": "місце на побачення з гарною атмосферою",
+   "kind": "colloquial",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q05",
+   "text": "де можна посидіти на літній терасі",
+   "kind": "simple",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q06",
+   "text": "замовити піцу додому",
+   "kind": "simple",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q07",
+   "text": "де взяти суші",
+   "kind": "simple",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q08",
+   "text": "де знайти хороше крафтове пиво",
+   "kind": "simple",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q09",
+   "text": "ранковий сніданок перед парами",
+   "kind": "detail_probe",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q10",
+   "text": "торт на день народження на замовлення",
+   "kind": "simple",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q11",
+   "text": "куди повести іноземців на справжню українську кухню",
+   "kind": "colloquial",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q12",
+   "text": "щось здорове без глютену і лактози",
+   "kind": "simple",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q13",
+   "text": "піцерія з гарним інтер'єром",
+   "kind": "complex",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q14",
+   "text": "відсвяткувати день народження компанією на 15 людей",
+   "kind": "complex",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q15",
+   "text": "де перекусити перед потягом",
+   "kind": "simple",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q16",
+   "text": "виїхати за місто і посидіти на природі",
+   "kind": "colloquial",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q17",
+   "text": "де пограти в настільні ігри з друзями",
+   "kind": "simple",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q18",
+   "text": "кава біля драмтеатру",
+   "kind": "simple",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q19",
+   "text": "куди можна з собакою",
+   "kind": "simple",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q20",
+   "text": "щось незвичайне за інтер'єром або темою",
+   "kind": "colloquial",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q21",
+   "text": "тиха кав'ярня з розетками і настільними іграми",
+   "kind": "complex",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q22",
+   "text": "італійська кухня і щоб була тераса",
+   "kind": "complex",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q23",
+   "text": "піти на кальян",
+   "kind": "simple",
+   "source": "gold",
+   "split": "dev"
+  },
+  {
+   "id": "q24",
+   "text": "веганське меню",
+   "kind": "no_answer",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "q25",
+   "text": "недорогий комплексний обід",
+   "kind": "complex",
+   "source": "gold",
+   "split": "test"
+  },
+  {
+   "id": "n01",
+   "text": "де випити какао дитині",
+   "kind": "simple",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n02",
+   "text": "де є дитячий куточок",
+   "kind": "simple",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n03",
+   "text": "де скуштувати домашній хліб на заквасці",
+   "kind": "simple",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n04",
+   "text": "італійська піца з доставкою в центрі",
+   "kind": "complex",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n05",
+   "text": "бар із коктейлями і живою музикою",
+   "kind": "complex",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n06",
+   "text": "кав'ярня з десертами, куди можна з дитиною і собакою",
+   "kind": "complex",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n07",
+   "text": "ресторан для банкету на 40 людей з українською кухнею",
+   "kind": "complex",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n08",
+   "text": "хочу чогось смачного і недорогого, нічого особливого",
+   "kind": "colloquial",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n09",
+   "text": "куди зайти погрітись і випити чогось теплого",
+   "kind": "colloquial",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n10",
+   "text": "де нормально посидіти з друзями ввечері",
+   "kind": "colloquial",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n11",
+   "text": "на вечерю щось без пафосу, але щоб було гарно",
+   "kind": "colloquial",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n12",
+   "text": "яка кав'ярня відкривається найраніше",
+   "kind": "detail_probe",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n13",
+   "text": "де є безкоштовний Wi-Fi",
+   "kind": "detail_probe",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n14",
+   "text": "заклад із парковкою біля входу",
+   "kind": "detail_probe",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n15",
+   "text": "де працюють у неділю до пізньої ночі",
+   "kind": "detail_probe",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n16",
+   "text": "тайський ресторан",
+   "kind": "no_answer",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n17",
+   "text": "індійська кухня, каррі",
+   "kind": "no_answer",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n18",
+   "text": "кав'ярня з коворкінгом і переговорною",
+   "kind": "no_answer",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n19",
+   "text": "заклад із караоке",
+   "kind": "no_answer",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n20",
+   "text": "спорт-бар з великим екраном для футболу",
+   "kind": "no_answer",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n21",
+   "text": "привіт, як справи?",
+   "kind": "odd",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n22",
+   "text": "яка завтра погода в Тернополі",
+   "kind": "odd",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n23",
+   "text": "кава??? де!!! швидко",
+   "kind": "odd",
+   "source": "new",
+   "split": "dev"
+  },
+  {
+   "id": "n24",
+   "text": "кальян і коктейлі пізно ввечері",
+   "kind": "complex",
+   "source": "new",
+   "split": "test"
+  },
+  {
+   "id": "n25",
+   "text": "де купити торт на подарунок",
+   "kind": "simple",
+   "source": "new",
+   "split": "dev"
+  }
+ ]
+}
