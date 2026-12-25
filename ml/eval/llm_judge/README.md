@@ -58,11 +58,13 @@ An empty list `[]` is an answer too: it means "the model found nothing suitable"
 | `generate_answers.py` | embeds new queries, retrieves the top-5, calls the generator, writes `answers.jsonl` (cached) |
 | `label.py`, `label_ui.html` | local blind labelling tool (`http://127.0.0.1:8765`), saves `human_labels.json` |
 | `judge.py` | the LLM judge and the deterministic checks (Phase B runs it; **not run on my data yet**) |
-| `prompts.py` | generation prompt versions (`v0` = the current backend prompt, read from the backend file) |
+| `prompts.py` | generation prompt versions (`v0` = the current backend prompt, read from the backend file; `v1`, `v2` = the Phase B variants) |
+| `agreement.py` | judge vs human: percent agreement, Cohen's kappa, confusion matrix, bootstrap CIs, dev/test; also the pass rates of the human labels |
+| `synthetic.py` | builds answers with an injected fabricated fact (known truth) to measure the judge's recall when real answers have almost no failures |
 | `lj_common.py` | shared helpers (paths, retrieval, Gemini client with a request budget) |
 
-Generated files (`answers.jsonl`, `human_labels.json`, judge results) are written to this folder; caches go to `ml/data/llm_judge/`
-(git-ignored).
+Generated files (`answers.jsonl`, `human_labels.json`, judge results, disagreement lists) are written to this folder and are git-ignored (they contain venue
+text and personal working data); caches go to `ml/data/llm_judge/` (git-ignored). Only aggregate numbers are committed, to `reports/`.
 
 ## 4. Request budget
 
@@ -110,7 +112,77 @@ python ml/eval/llm_judge/judge.py --list-models             # optional and free:
 python ml/eval/llm_judge/label.py                           # opens the blind labelling tool, label all 50, stop with Ctrl+C
 ```
 
-Then write "розмітка готова" and Phase B starts. Do not run `judge.py` for real before that: it refuses to run until every answer has a
-human label, because the blind labelling depends on it.
+Phase A is finished (all 50 answers are labelled). Phase B is in section 8.
 
-Tests: `cd ml; pytest tests/test_llm_judge.py` (fake Gemini, no key, no database).
+Tests: `cd ml; pytest tests` (fake Gemini, no key, no database).
+
+## 8. Phase B: what the human labels say, and the protocol that follows
+
+### 8.1 The current generation (v0) according to the human labels only (no judge involved)
+
+Labelled blind by the author, 50 answers. Wilson 95% intervals in brackets. `python ml/eval/llm_judge/agreement.py human` reproduces this.
+
+| criterion | all 50 | dev 20 | test 30 |
+|---|---|---|---|
+| faithfulness | 48 [0.87-0.99] | 18 | **30** |
+| relevance | 41 [0.69-0.90] | 15 | 26 |
+| completeness | 38 [0.63-0.86] | 15 | 23 |
+| language | 50 | 20 | 30 |
+| overall (faithfulness AND relevance) | 41 [0.69-0.90] | 15 | 26 |
+
+* The model almost never invents details here: 2 of 50 unfaithful answers, **both in dev, none in test**. The weak spot is *picking weak venues*: 9 of 50
+  answers fail overall, mostly through relevance (a venue that fits only part of the query, or a list padded to five). Colloquial queries are the
+  worst kind (5 of 9 pass overall).
+* Six answers are empty (the model returned `[]`); the API turns an empty list into plain retrieval, so the user never sees "nothing suitable".
+* Deterministic checks (no model): 0 flags in 50 answers (no id outside the context, no unknown venue name, no JSON leftovers, longest reason 139 characters).
+
+**Consequence for the judge evaluation.** With 2 unfaithful answers in 50 and none in the test split, Cohen's kappa for faithfulness is
+*undefined* on test (a rater who never says "fail"), and on dev it rests on two cases. Percent agreement alone would look excellent for a judge that
+always says "pass". The report therefore always prints the "always pass" baseline next to the agreement, and the faithfulness claim is backed by a
+second, synthetic test (8.4) whose truth is known by construction. The human labels are never edited after the judge has been seen
+(the report stores a sha256 of the labels file).
+
+### 8.2 Tuning protocol (no leakage from test)
+
+1. Run J1 on **dev** (20 answers). Read the disagreements. At most two prompt revisions (J2, J3), each a new `JUDGE_PROMPTS` entry recorded below with the
+   reason for the change. Only dev is ever used for these decisions.
+2. Freeze the judge prompt. Run it on **test** once (30 answers). Those are the reported numbers.
+3. The same frozen judge scores every generation variant on all 50 queries.
+
+Judge tuning log (filled in as it happens): *not run yet*.
+
+### 8.3 Generation variants (`prompts.py`)
+
+Designed from the failure *pattern* of the labels (weak picks, no "nothing fits"), not from the sentences of the failing answers, and with no word taken from
+the 50 queries (a test checks this). Both keep the output contract (a JSON array, `[]` allowed), so the backend parser is unchanged.
+
+| version | idea |
+|---|---|
+| v0 | the current backend prompt |
+| v1 "strict fit" | write down every condition of the query, pick a venue only if its data confirms every main condition, fewer and better picks, no padding, `[]` if nothing fits |
+| v2 "cite and abstain" | every reason rests on one concrete fact from that venue's own data, no inference from name or category, a requested feature that no venue states means `[]` |
+
+Known weak points of this comparison, stated up front: the 50 queries were used to *see* the problem (so the variants are not blind to the queries'
+general shape), the judge is itself being validated (a variant that wins by the judge but not by the human spot check is not a win), and with 50 queries
+differences of a few answers are inside the noise. The best variant gets a 10-answer manual check list. The backend is not changed; the proposal is a
+feature flag, described in the PR.
+
+### 8.4 Synthetic sensitivity test for faithfulness
+
+`synthetic.py` appends one fabricated fact (absent from that venue's context, verified by code) to the first reason of 12 real answers and keeps 12
+untouched copies as controls. The judge should flag every injected answer and none of the controls. This gives a recall for invented details that
+the real data cannot give. Limit: the facts are blunt, so this is an upper bound; it says nothing about subtle exaggeration.
+
+### 8.5 Updated request budget (cap 400)
+
+| step | requests |
+|---|---|
+| used so far (embeddings + 50 baseline answers, incl. 3 retries) | 53 |
+| judge J1 on dev, then up to two revisions on dev | 20 + 20 + 20 |
+| frozen judge on test | 30 |
+| generate v1 and v2 for 50 queries | 100 |
+| frozen judge on v1 and v2 (v0 is already judged on dev+test) | 100 |
+| synthetic test (controls are served from the cache) | 12 |
+| **total (without retries)** | **355** |
+
+Retries also count, so about 45 requests remain as a reserve. If J2 or J3 is not needed, the saving stays in the reserve.
