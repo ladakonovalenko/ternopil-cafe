@@ -280,3 +280,139 @@ def test_label_tool_never_touches_judge_files():
     for forbidden in ("judge_results", "judge.py", "import judge", "judge_cache"):
         assert forbidden not in code and forbidden not in (LJ / "label_ui.html").read_text(encoding="utf-8")
     assert "answers.jsonl" in code and "human_labels.json" in code                          # the only data files it reads and writes
+
+
+# ------------------------------------------------------------------------------------------------ the judge
+import judge  # noqa: E402
+
+
+def _answer(picks, parse_ok=True, dropped=(), raw="[]", ctx_names=("Карма Кава", "Skavaridka", "Flowering coffee gallery")):
+    ctx = [{"id": i + 1, "name": n, "category": "кав'ярня", "district": "Центр", "tags": [], "description": f"опис {n}", "address": "a", "price_level": "$"}
+           for i, n in enumerate(ctx_names)]
+    return {"answer_id": "q99:v0", "query_id": "q99", "query": "куди з собакою", "kind": "simple", "split": "dev", "prompt_version": "v0",
+            "context": ctx, "picks": picks, "parse_ok": parse_ok, "dropped_ids": list(dropped), "raw_output": raw, "shown_as": "semantic_rag"}
+
+
+GOOD_JUDGE = {"claims": [{"venue_id": 1, "claim": "дружня до собак", "supported": True, "evidence": "дружня до собак"}],
+              "relevance": {"verdict": "pass", "reason": "ok"}, "completeness": {"verdict": "pass", "reason": "ok"},
+              "language": {"verdict": "pass", "reason": "ok"}}
+
+
+def test_parse_judge_json_accepts_good_output_and_rejects_bad_shapes():
+    out = judge.parse_judge_json("```json\n" + json.dumps(GOOD_JUDGE, ensure_ascii=False) + "\n```", {1})
+    assert out["claims"][0]["supported"] is True and out["relevance"]["verdict"] == "pass"
+    for bad in ("not json", "[]", json.dumps({**GOOD_JUDGE, "claims": "x"}),
+                json.dumps({**GOOD_JUDGE, "relevance": {"verdict": "maybe"}}),
+                json.dumps({**GOOD_JUDGE, "language": None}),
+                json.dumps({**GOOD_JUDGE, "claims": [{"venue_id": 1, "claim": "x", "supported": "yes"}]}),
+                json.dumps({**GOOD_JUDGE, "claims": [{"venue_id": 7, "claim": "x", "supported": True}]})):      # venue 7 is not in the answer
+        with pytest.raises(judge.JudgeFormatError):
+            judge.parse_judge_json(bad, {1})
+    assert judge.parse_judge_json(json.dumps({**GOOD_JUDGE, "claims": []}), set())["claims"] == []              # an empty answer has no claims
+
+
+def test_faithfulness_and_overall_follow_the_rubric_rule_not_the_models_opinion():
+    base = judge.parse_judge_json(json.dumps(GOOD_JUDGE), {1})
+    assert judge.derive_verdicts(base)["overall"] == "pass"
+    unsupported = judge.parse_judge_json(json.dumps({**GOOD_JUDGE, "claims": GOOD_JUDGE["claims"] + [{"venue_id": 1, "claim": "є Wi-Fi", "supported": False, "evidence": "немає"}]}), {1})
+    d = judge.derive_verdicts(unsupported)
+    assert d["faithfulness"]["verdict"] == "fail" and "Wi-Fi" in d["faithfulness"]["reason"] and d["overall"] == "fail"
+    bad_rel = judge.parse_judge_json(json.dumps({**GOOD_JUDGE, "relevance": {"verdict": "fail", "reason": "x"}}), {1})
+    assert judge.derive_verdicts(bad_rel)["overall"] == "fail"
+    bad_lang = judge.parse_judge_json(json.dumps({**GOOD_JUDGE, "language": {"verdict": "fail", "reason": "x"}}), {1})
+    assert judge.derive_verdicts(bad_lang)["overall"] == "pass"                       # language and completeness are not part of overall
+
+
+def test_deterministic_checks():
+    cat = ["Карма Кава", "Skavaridka", "Flowering coffee gallery", "Trattoria Parmigiano", "Kul'tura", "Edes"]
+    clean = judge.deterministic_checks(_answer([{"venue_id": 1, "reason": "Дружня до собак."}]), cat)
+    assert clean["flags"] == [] and clean["picks_in_context"] and not clean["abstained"]
+    outside = judge.deterministic_checks(_answer([{"venue_id": 1, "reason": "Краще, ніж Trattoria Parmigiano."}]), cat)
+    assert "names_venue_outside_context" in outside["flags"] and outside["outside_names"] == ["Trattoria Parmigiano"]
+    assert judge.deterministic_checks(_answer([{"venue_id": 1, "reason": "Також є Skavaridka поруч."}]), cat)["flags"] == []     # a CONTEXT venue is fine
+    assert "names_venue_outside_context" in judge.deterministic_checks(_answer([{"venue_id": 1, "reason": "Edes? ні"}]), cat)["flags"]   # whole word, 4 letters: matched
+    assert judge.deterministic_checks(_answer([{"venue_id": 1, "reason": "Abc тут"}]), cat + ["Abc"])["flags"] == []                 # names under 4 letters are too ambiguous to match
+    assert judge.deterministic_checks(_answer([{"venue_id": 1, "reason": "Edesa нічого"}]), cat)["flags"] == []                      # only whole words
+    long = judge.deterministic_checks(_answer([{"venue_id": 1, "reason": "а" * 301}]))
+    assert "reason_too_long" in long["flags"] and long["longest_reason_chars"] == 301
+    assert "json_or_markup_in_reason" in judge.deterministic_checks(_answer([{"venue_id": 1, "reason": '{"venue_id": 1}'}]))["flags"]
+    assert "identical_reasons" in judge.deterministic_checks(_answer([{"venue_id": 1, "reason": "x"}, {"venue_id": 2, "reason": "x"}]))["flags"]
+    assert "returned_ids_not_retrieved" in judge.deterministic_checks(_answer([], dropped=[9]))["flags"]
+    empty = judge.deterministic_checks(_answer([]))
+    assert empty["abstained"] and empty["flags"] == []                                  # a deliberate [] is not a flag
+    prose = judge.deterministic_checks(_answer([], parse_ok=False, raw="Вибач, нічого не знайшла."))
+    assert prose["prose_instead_of_json"] and {"unparseable_output", "prose_instead_of_json"} <= set(prose["flags"]) and not prose["abstained"]
+    assert "picked_from_empty_context" in judge.deterministic_checks({**_answer([{"venue_id": 1, "reason": "x"}]), "context": []})["flags"]
+
+
+def test_judge_prompt_contains_rubric_context_and_answer_but_not_kind_or_split():
+    a = _answer([{"venue_id": 1, "reason": "Дружня до собак."}])
+    pr = judge.build_judge_prompt("J1", a, "RUBRIC-TEXT-HERE")
+    assert "RUBRIC-TEXT-HERE" in pr and "куди з собакою" in pr and "Дружня до собак." in pr and "Карма Кава" in pr
+    assert '"kind"' not in pr and "simple" not in pr and "dev" not in pr.split("QUERY:")[1]
+    assert judge.cache_key("J1", "m", a, "r") != judge.cache_key("J2", "m", a, "r") != judge.cache_key("J1", "m2", a, "r")
+
+
+def test_models_listing_and_the_judge_cannot_be_the_generator(tmp_path):
+    class M:
+        def __init__(self, name, actions): self.name, self.supported_actions = name, actions
+    class C:
+        class models:
+            @staticmethod
+            def list(): return [M("models/gemini-3.5-flash", ["generateContent"]), M("models/gemini-embedding-001", ["embedContent"]), M("models/imagen-x", ["predict"])]
+    assert judge.list_models(C) == ["gemini-3.5-flash"]
+    args = argparse.Namespace(model=lj.GENERATOR_MODEL, list_models=False)
+    with pytest.raises(SystemExit) as e:
+        judge.run(args)
+    assert "must not be the generator" in str(e.value)
+
+
+class FakeJudgeGemini:
+    def __init__(self, client, max_requests, sleep):
+        self.requests, self.prompts = 0, []
+
+    def generate(self, model, prompt, *, temperature=None, json_mode=False, label="x"):
+        self.requests += 1
+        self.prompts.append(prompt)
+        assert temperature == 0 and json_mode                                         # the judge is deterministic and asks for JSON
+        text = "this is not json" if "ЗЛАМАЙ" in prompt else json.dumps(GOOD_JUDGE, ensure_ascii=False)
+        return {"text": text, "latency_s": 0.01, "retries": 0, "in_tokens": 500, "out_tokens": 100}
+
+
+def _judge_args(tmp_path, **kw):
+    base = dict(model="", list_models=False, answers=str(tmp_path / "answers.jsonl"), labels=str(tmp_path / "human_labels.json"), split="all",
+                judge_prompt="J1", answers_version="v0", out=str(tmp_path / "out.json"), sleep=0.0, timeout=5.0, max_requests=50,
+                allow_unlabelled=False, dry_run=False, yes=True)
+    base.update(kw)
+    return argparse.Namespace(**base)
+
+
+def test_judge_refuses_before_labelling_then_runs_caches_and_does_not_cache_format_errors(tmp_path, monkeypatch):
+    monkeypatch.setattr(lj, "BUDGET_PATH", tmp_path / "b.json")
+    monkeypatch.setattr(lj, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(judge, "CACHE", tmp_path / "jc.json")
+    rows = [{**_answer([{"venue_id": 1, "reason": "Дружня до собак."}]), "answer_id": f"q0{i}:v0", "query": "ЗЛАМАЙ" if i == 3 else f"запит {i}"} for i in (1, 2, 3)]
+    (tmp_path / "answers.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+    made = []
+    factory = lambda c, n, s: made.append(FakeJudgeGemini(c, n, s)) or made[-1]       # noqa: E731
+
+    with pytest.raises(SystemExit) as e:                                                # no human labels yet -> refuses, sends nothing
+        judge.run(_judge_args(tmp_path), factory)
+    assert "no human label" in str(e.value) and not made
+
+    labels = {"version": 1, "labels": {r["answer_id"]: {"faithfulness": "pass"} for r in rows}}
+    (tmp_path / "human_labels.json").write_text(json.dumps(labels), encoding="utf-8")
+    assert judge.run(_judge_args(tmp_path, dry_run=True), factory) == 0 and not made and not (tmp_path / "out.json").exists()
+
+    assert judge.run(_judge_args(tmp_path), factory) == 0
+    res = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
+    assert res["meta"]["judge_model"] == judge.DEFAULT_JUDGE_MODEL and res["meta"]["judge_prompt_version"] == "J1"
+    assert res["results"]["q01:v0"]["overall"] == "pass" and res["results"]["q01:v0"]["deterministic"]["flags"] == []
+    assert "error" in res["results"]["q03:v0"]                                          # the broken JSON is reported, not hidden
+    assert made[0].requests == 3
+    assert json.loads((tmp_path / "b.json").read_text(encoding="utf-8"))["used"] == 3 and json.loads((tmp_path / "b.json").read_text(encoding="utf-8"))["cap"] == 400
+    assert len(json.loads((tmp_path / "jc.json").read_text(encoding="utf-8"))) == 2     # only the 2 good judgements are cached
+
+    assert judge.run(_judge_args(tmp_path), factory) == 0                               # second run: the 2 cached ones are free, only the failed one is retried
+    assert made[1].requests == 1
+    assert json.loads((tmp_path / "b.json").read_text(encoding="utf-8"))["used"] == 4
