@@ -128,6 +128,16 @@ def query_key(model: str, dims: int, text: str) -> str:
 
 
 # ------------------------------------------------------------------------------------------------ Gemini with a budget
+class DailyQuotaExceeded(budget.BudgetExceeded):
+    """The free tier's PER-DAY limit of a model is used up. Retrying is pointless (the wait is hours), so the run stops cleanly:
+    everything judged/generated so far is already cached and saved; the same command continues after the reset."""
+
+
+def is_daily_quota_error(exc: Exception) -> bool:
+    text = str(exc)
+    return "429" in text and ("PerDay" in text or "per day" in text.lower())
+
+
 class Gemini:
     """Counts EVERY request (retries too), refuses to pass `max_requests`, retries with a growing pause, has a per-request timeout.
 
@@ -153,6 +163,10 @@ class Gemini:
                 raise
             except Exception as e:  # noqa: BLE001 - any transient API error (503, 429, timeout) is retried
                 print(f"    attempt {attempt}/3 failed: {type(e).__name__}: {str(e).splitlines()[0][:140]}")
+                if is_daily_quota_error(e):
+                    raise DailyQuotaExceeded(
+                        "The free-tier DAILY limit of this model is used up (see the 429 above). Nothing is lost: finished work is saved and cached. "
+                        "Run the same command again after the reset (midnight Pacific time = 10:00 in Kyiv in winter), or use another model with --model.") from e
                 if attempt == 3:
                     raise
                 self._sleep(self.sleep * 3 * 2 ** attempt)

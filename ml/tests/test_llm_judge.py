@@ -416,3 +416,31 @@ def test_judge_refuses_before_labelling_then_runs_caches_and_does_not_cache_form
     assert judge.run(_judge_args(tmp_path), factory) == 0                               # second run: the 2 cached ones are free, only the failed one is retried
     assert made[1].requests == 1
     assert json.loads((tmp_path / "b.json").read_text(encoding="utf-8"))["used"] == 4
+
+
+# ------------------------------------------------------------------------------------------------ daily quota
+def test_daily_quota_429_stops_at_once_and_a_transient_429_is_still_retried():
+    import lj_common as lj
+
+    calls = []
+
+    class DailyClient:
+        def fn(self):
+            calls.append(1)
+            raise RuntimeError("429 RESOURCE_EXHAUSTED. Quota exceeded ... GenerateRequestsPerDayPerProjectPerModel-FreeTier ... retry in 12h55m")
+
+    g = lj.Gemini(DailyClient(), max_requests=10, sleep=0.0, sleep_fn=lambda s: None)
+    with pytest.raises(lj.DailyQuotaExceeded):
+        g._call(DailyClient().fn, "x")
+    assert g.requests == 1                                      # no 3 wasted retries against the budget
+
+    n = []
+
+    def flaky():
+        n.append(1)
+        if len(n) < 3:
+            raise RuntimeError("429 RESOURCE_EXHAUSTED per-minute limit, retry in 20s")
+        return "ok"
+
+    g2 = lj.Gemini(None, max_requests=10, sleep=0.0, sleep_fn=lambda s: None)
+    assert g2._call(flaky, "y") == "ok" and g2.requests == 3    # a per-minute 429 is retried as before
