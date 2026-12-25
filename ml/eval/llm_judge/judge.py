@@ -124,7 +124,7 @@ def parse_judge_json(text: str, pick_ids: set[int]) -> dict:
         if not isinstance(c, dict) or not isinstance(c.get("supported"), bool) or not str(c.get("claim", "")).strip():
             raise JudgeFormatError(f"bad claim entry: {str(c)[:100]}")
         try:
-            vid = int(c.get("venue_id"))
+            vid = int(c.get("venue_id", c.get("venueId")))      # a model sometimes camel-cases the key; the meaning is unambiguous
         except (TypeError, ValueError) as e:
             raise JudgeFormatError(f"claim without a venue_id: {str(c)[:100]}") from e
         if vid not in pick_ids:

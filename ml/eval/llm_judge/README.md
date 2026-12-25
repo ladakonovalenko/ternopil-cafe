@@ -166,6 +166,18 @@ less strictly than the judge does. This is why the original blind labels stay th
 adjudicated comparison and a repeat labelling are proposed, not substituted.
 J2 is therefore deliberately a *small* change: it only removes the one over-literal behaviour (q04) and does not relax any concrete condition.
 
+**Which model judges (a dev-only decision, 2026-12-25).** The free tier gives the Gemini 3.x Flash models (including the default judge) only **20 requests
+per day**; the Flash Lite models get 500 and Gemma 4 gets 14,400 (with 16K input tokens per minute). Three judge models were tried:
+
+| judge model | what happened |
+|---|---|
+| `gemini-3.5-flash` (resolved by the API to a 3.6 Flash quota bucket) | J1 on dev ran (table above). Its daily limit of 20 requests was then used up, so J2 could not run the same day |
+| `gemma-4-31b-it` (a different model family from the generator, the preferred choice) | **not usable at the time:** 503 "high demand" on all 6 attempts in two runs about 15 minutes apart; no answer was judged. Worth retrying at another time of day |
+| `gemini-3.5-flash-lite` | J1 on dev ran: overall agreement 0.63 [0.42-0.84] vs 0.74 for "always pass", kappa -0.18 [-0.34-0.00], 5 false pass / 2 false fail on 19 answers (one format error: the model wrote `venueId` instead of `venue_id`; the parser now accepts it). It fails 2 answers, the human 5, and **catches none of the 5 human fails**. Faithfulness: 1 judge fail against 2 human fails, none in common. This judge is lenient and, in addition, is the same model line as the generator, so it is rejected |
+
+So the two usable judges err in opposite directions (3.5 Flash too strict by the literal rubric, Flash Lite too lenient); both numbers stay in this log.
+All of these use 19-20 answers with 5 human fails, so the intervals are wide; they are a reason to be careful, not a ranking of the models.
+
 ### 8.3 Generation variants (`prompts.py`)
 
 Designed from the failure *pattern* of the labels (weak picks, no "nothing fits"), not from the sentences of the failing answers, and with no word taken from
