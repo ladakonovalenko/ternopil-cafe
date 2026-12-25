@@ -198,7 +198,7 @@ def main() -> None:
     ap.add_argument("--only", default="", help="comma-separated query ids")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--redo", default="", help="forget saved answers whose query id equals this or whose text contains it, then regenerate")
-    ap.add_argument("--sleep", type=float, default=2.5, help="seconds between Gemini calls (free tier is about 10 requests per minute)")
+    ap.add_argument("--sleep", type=float, default=6.0, help="seconds between Gemini calls (the free tier allows about 10 requests per minute)")
     ap.add_argument("--timeout", type=float, default=90.0)
     ap.add_argument("--max-requests", type=int, default=70, help="hard cap for this run (retries count)")
     ap.add_argument("--answers", default=str(lj.ANSWERS))
