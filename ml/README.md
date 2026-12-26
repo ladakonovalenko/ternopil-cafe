@@ -58,6 +58,7 @@ flowchart LR
 | `scripts/smoke_semantic.py` | 12 queries x 2 modes against the **local** backend (refuses non-local hosts); saves `eval/smoke_results.json` |
 | `scripts/devguard.py`, `scripts/budget.py` | Shared safety: dev-vs-production check (string, host, optional `PROD_DB_HOST_HINT`) and a persistent Gemini request counter (cap 300) |
 | `scripts/resume_line.py` | Prints the CV line from `data/gold_summary.json` (written by notebook 03 only for real Gemini embeddings; never for the stand-in) |
+| `eval/llm_judge/` | Evaluation of the *generated text* of RAG answers: 50 queries, rubric, blind human labels, an LLM judge checked against them, generation prompt variants (see section "Evaluating the generated answers") |
 | `../backend/migration-pgvector.sql` | `vector` extension, `venue_embeddings` table, HNSW cosine index |
 | `../backend/app/embedding_text.py` | The single source of truth for the embedding text, hash and SQL (shared by API and script) |
 | `../backend/app/routers/semantic.py` | `GET /search/semantic?q=&k=&mode=retrieve\|rag` |
@@ -181,6 +182,42 @@ One all-venues call took 56.6 s with no retry (a genuine Gemini latency spike); 
 | Leakage demonstration | adding the denormalised price column gives ROC-AUC 1.000 against 0.816 for the honest model |
 
 Figures are written to `ml/figures/` when the notebooks run on real data (`eda_*.png`, `model_*.png`, `rag_*.png`).
+
+## Evaluating the generated answers (LLM-as-judge)
+
+Retrieval is measured by recall@k and MRR above. What the generator then *writes* about the retrieved venues is a separate question: does it invent details, does it
+recommend venues that do not fit, does it say "nothing fits" when that is true? Details, code and logs: `eval/llm_judge/README.md`.
+
+**Method.**
+1. 50 Ukrainian queries (25 gold + 25 new: simple, complex, colloquial, detail probes, no-answer, odd), a fixed stratified **dev (20) / test (30)** split.
+2. A written rubric with four pass/fail criteria: faithfulness (every factual claim is supported by *that* venue's data), relevance (every pick fits *all* conditions of the query),
+   completeness (nothing obvious missed; `[]` is correct when nothing fits), language. Overall = faithfulness AND relevance.
+3. The current generation's 50 answers were labelled **blind by the author** (shuffled, no judge, no kind or split shown) before any judge ran.
+4. An LLM judge (`gemini-3.5-flash`, temperature 0, claim-level faithfulness, deterministic checks in code) scored the same answers. Its prompt was tuned on **dev only** (two versions, both logged),
+   frozen, and run on **test once**.
+5. Agreement with the human labels: percent agreement next to the "always pass" baseline, Cohen's kappa, confusion matrix (false pass / false fail), bootstrap 95% intervals.
+6. Only then the frozen judge compared three generation prompts on all 50 queries, and a 10-answer blind manual check is prepared for the best one.
+
+**Results** (positive class = fail; brackets are 95% intervals; all numbers are in `eval/llm_judge/reports/` and `eval/llm_judge/README.md`):
+
+| | result |
+|---|---|
+| Human labels, current generation | overall pass 41/50 (0.69-0.90); faithfulness 48/50, relevance 41/50, completeness 38/50 |
+| Judge vs human, **test (30)**, overall | agreement 0.70 [0.53-0.87] against 0.87 for "always pass"; kappa 0.15 [-0.17-0.49]; 2 false pass, 7 false fail |
+| Judge vs human, all 50, overall | agreement 0.68 [0.54-0.80]; kappa 0.20 [-0.07-0.45]; 4 false pass, 12 false fail |
+| Judge, synthetic test of invented details | flags 12 of 12 injected fabricated facts; agreement 0.92, kappa 0.83 [0.55-1.00] on 24 answers |
+| Generation prompts, judged overall pass (50 queries) | current 33; "strict fit" 40; "cite and abstain" 37 of 49 judged (one format failure) |
+| "strict fit" vs current, paired | 10 answers fail to pass, 3 pass to fail; +0.14 [+0.02-+0.28], sign test p = 0.09 |
+
+**What can and cannot be said.**
+* The judge is a **strict, coarse detector**, not a replacement for a human: against the blind labels its kappa is small and its interval contains 0. Reading the disagreements one by one,
+  most of them are cases where the judge applies the written rubric literally and the labeller was more forgiving (an unconfirmed meeting room, "vegan" for a lactose-free menu, closing at 22:00
+  for "late at night"), and a few where the labeller was stricter than the rubric or filed a complaint under the wrong criterion.
+* The judge reliably finds blunt *invented* details (12/12), which the real data cannot test: the current generator rarely invents (8 of 259 claims unsupported); its typical problem is
+  recommending venues whose data does not confirm every condition, and padding the list to five.
+* The "strict fit" prompt looks better by the judge, but the gain is not clearly significant on 50 queries, and it is partly mechanical (fewer picks, more empty answers: 11 against 6).
+  It is therefore proposed behind a feature flag with a manual check, not switched on. Production generation code is unchanged.
+* Limits: 50 queries and 9 human fails; the judge and the generator are the same model family; the author saw all answers when writing the variants; the judge was tuned on 20 answers.
 
 ## Limitations (read these before quoting any number)
 
