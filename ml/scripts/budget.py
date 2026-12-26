@@ -30,6 +30,13 @@ def status(path: Path = BUDGET_PATH) -> dict:
     return _load(path)
 
 
+def ensure(path: Path, cap: int) -> None:
+    """Create a separate counter file with its own cap if it does not exist yet (an existing file is never changed)."""
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"cap": cap, "used": 0, "log": []}, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def check(n: int, path: Path = BUDGET_PATH) -> None:
     """Raise BudgetExceeded if `n` more requests would pass the cap."""
     s = _load(path)

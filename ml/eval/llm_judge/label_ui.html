@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Розмітка відповідей RAG</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#667085; --line:#dfe3ea; --pass:#1a7f4b; --fail:#c0392b; --pick:#e8f5ee; --accent:#2a5bd7; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color:var(--ink); background:var(--bg); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:10px 20px; display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  .bar { flex:1 1 220px; height:8px; background:var(--line); border-radius:4px; overflow:hidden; min-width:160px; }
+  .bar > div { height:100%; background:var(--accent); width:0; transition:width .2s; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--card); color:var(--ink); border-radius:8px; padding:6px 12px; }
+  button:hover { border-color:var(--accent); }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  main { max-width:1180px; margin:0 auto; padding:18px 20px 60px; display:grid; grid-template-columns:1.15fr 1fr; gap:18px; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+  .panel { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .panel h2 { font-size:12px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; font-weight:600; }
+  .query { font-size:21px; font-weight:600; margin:0 0 4px; }
+  .venue { border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:10px; }
+  .venue.picked { border-color:var(--pass); background:var(--pick); }
+  .venue .name { font-weight:600; }
+  .venue .meta { color:var(--muted); font-size:13px; }
+  .venue .desc { margin-top:4px; }
+  .tag { display:inline-block; font-size:12px; border:1px solid var(--line); border-radius:999px; padding:0 8px; margin:2px 4px 0 0; color:var(--muted); background:#fff; }
+  .badge { font-size:11px; font-weight:700; color:var(--pass); margin-left:8px; }
+  .pick { border-left:4px solid var(--pass); padding:6px 12px; margin-top:10px; background:#fafbfc; border-radius:0 8px 8px 0; }
+  .pick .n { font-weight:600; }
+  .empty { padding:14px; border:1px dashed var(--muted); border-radius:10px; color:var(--muted); }
+  .warn { padding:10px 12px; border:1px solid var(--fail); border-radius:10px; background:#fdf1ef; margin-top:10px; white-space:pre-wrap; }
+  .crit { display:grid; grid-template-columns:1fr auto; gap:8px 12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+  .crit:first-of-type { border-top:0; }
+  .crit .t { font-weight:600; }
+  .crit .h { color:var(--muted); font-size:13px; grid-column:1 / 2; }
+  .tog { display:flex; gap:6px; grid-row:1 / span 2; grid-column:2; }
+  .tog button.on-pass { background:var(--pass); color:#fff; border-color:var(--pass); }
+  .tog button.on-fail { background:var(--fail); color:#fff; border-color:var(--fail); }
+  textarea { width:100%; min-height:64px; font:inherit; padding:8px; border:1px solid var(--line); border-radius:8px; resize:vertical; }
+  .actions { display:flex; gap:10px; align-items:center; margin-top:12px; flex-wrap:wrap; }
+  .primary { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:600; }
+  .status { color:var(--muted); font-size:13px; }
+  .done { background:#e9f6ee; border:1px solid var(--pass); padding:14px 16px; border-radius:12px; margin:14px 20px 0; max-width:1140px; margin-inline:auto; font-weight:600; }
+  #rubric { display:none; white-space:pre-wrap; font:13px/1.5 ui-monospace, Consolas, monospace; max-height:60vh; overflow:auto; background:#fafbfc; border:1px solid var(--line); border-radius:8px; padding:12px; margin-top:10px; }
+  .hide { display:none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Розмітка відповідей RAG</h1>
+  <div class="bar" title="прогрес"><div id="bar"></div></div>
+  <span id="count" class="status"></span>
+  <button id="prev">← Назад</button>
+  <button id="next">Далі →</button>
+  <button id="gotoUn">До нерозміченого</button>
+  <button id="toggleRubric">Рубрика</button>
+</header>
+<div id="doneBanner" class="done hide">Розмітка готова: усі відповіді розмічено. Можна зупинити інструмент (Ctrl+C) і написати «розмітка готова».</div>
+<main id="main" class="hide">
+  <section>
+    <div class="panel">
+      <h2>Запит <span id="pos" class="status"></span></h2>
+      <p class="query" id="query"></p>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>Контекст: що бачила модель (топ-5 із пошуку)</h2>
+      <div id="context"></div>
+    </div>
+  </section>
+  <section>
+    <div class="panel">
+      <h2>Відповідь моделі</h2>
+      <div id="answer"></div>
+    </div>
+    <div class="panel" style="margin-top:14px">
+      <h2>Твоя оцінка</h2>
+      <div id="crits"></div>
+      <textarea id="comment" placeholder="Коментар (необов'язково, але корисний для розбору розбіжностей): яке саме твердження хибне, чому fail…"></textarea>
+      <div class="actions">
+        <button id="save" class="primary" disabled>Зберегти й далі (Enter)</button>
+        <span id="status" class="status"></span>
+      </div>
+      <pre id="rubric"></pre>
+    </div>
+  </section>
+</main>
+<script>
+"use strict";
+const CRITERIA = [
+  ["faithfulness", "Faithfulness (вірність контексту)", "Кожне твердження в поясненні є в контексті ЦЬОГО закладу? Жодних вигаданих деталей (Wi-Fi, години, парковка…)."],
+  ["relevance", "Relevance (доречність)", "Кожен обраний заклад відповідає ВСІМ умовам запиту за контекстом? Порожній список = pass."],
+  ["completeness", "Completeness (повнота й чесність)", "Не пропущено заклад, що очевидно підходить? Якщо нічого не підходить, список має бути порожній."],
+  ["language", "Language (мова)", "Природна правильна українська, одне речення, без «води» і технічного сміття."]
+];
+let items = [], labels = {}, idx = 0, draft = {};
+
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined && text !== null) e.textContent = text; return e; }
+
+async function load() {
+  const r = await fetch("/api/state"); const s = await r.json();
+  items = s.items; labels = s.labels; document.getElementById("rubric").textContent = s.rubric;
+  if (!items.length) { document.body.append(el("p", "warn", "Немає відповідей. Спершу запусти generate_answers.py.")); return; }
+  document.getElementById("main").classList.remove("hide");
+  idx = Math.max(0, items.findIndex(it => !labels[it.answer_id])); if (idx < 0) idx = 0;
+  show();
+}
+
+function progress() {
+  const n = Object.keys(labels).filter(k => items.some(it => it.answer_id === k)).length;
+  document.getElementById("count").textContent = `розмічено ${n} / ${items.length}`;
+  document.getElementById("bar").style.width = (100 * n / items.length) + "%";
+  document.getElementById("doneBanner").classList.toggle("hide", n < items.length);
+}
+
+function show() {
+  const it = items[idx]; const saved = labels[it.answer_id];
+  draft = {};
+  CRITERIA.forEach(([k]) => { if (saved) draft[k] = saved[k]; });
+  const empty = it.parse_ok && it.picks.length === 0;
+  if (!saved && empty) { draft.faithfulness = "pass"; draft.language = "pass"; }     // not applicable for an empty answer: counted as pass (see the rubric)
+  document.getElementById("pos").textContent = `(${it.position} із ${items.length})`;
+  document.getElementById("query").textContent = it.query;
+  const pickedIds = new Set(it.picks.map(p => p.venue_id));
+  const ctx = document.getElementById("context"); ctx.replaceChildren();
+  it.context.forEach(v => {
+    const d = el("div", "venue" + (pickedIds.has(v.id) ? " picked" : ""));
+    const nm = el("div", "name", v.name); if (pickedIds.has(v.id)) nm.append(el("span", "badge", "ОБРАНО МОДЕЛЛЮ"));
+    d.append(nm);
+    d.append(el("div", "meta", [v.category, v.district, v.price_level, v.address].filter(Boolean).join(" · ")));
+    if (v.description) d.append(el("div", "desc", v.description));
+    const tg = el("div"); (v.tags || []).forEach(t => tg.append(el("span", "tag", t))); d.append(tg);
+    ctx.append(d);
+  });
+  const ans = document.getElementById("answer"); ans.replaceChildren();
+  if (!it.parse_ok) {
+    ans.append(el("div", "warn", "Відповідь не вдалося розібрати як JSON. Сирий текст моделі:\n\n" + it.raw_output));
+  } else if (!it.picks.length) {
+    ans.append(el("div", "empty", "Порожній список: модель вирішила, що нічого підходящого немає."));
+  } else {
+    it.picks.forEach(p => { const d = el("div", "pick"); d.append(el("div", "n", p.name)); d.append(el("div", "", p.reason)); ans.append(d); });
+  }
+  if (it.dropped_count) ans.append(el("div", "status", `(модель повернула ще ${it.dropped_count} id, яких не було серед знайдених; система їх відкинула)`));
+  const crits = document.getElementById("crits"); crits.replaceChildren();
+  CRITERIA.forEach(([k, title, hint]) => {
+    const row = el("div", "crit"); row.append(el("div", "t", title)); row.append(el("div", "h", hint));
+    const tog = el("div", "tog");
+    ["pass", "fail"].forEach(v => {
+      const b = el("button", draft[k] === v ? "on-" + v : "", v); b.dataset.k = k; b.dataset.v = v;
+      b.onclick = () => { draft[k] = v; renderCrits(); }; tog.append(b);
+    });
+    row.append(tog); crits.append(row);
+  });
+  document.getElementById("comment").value = saved ? (saved.comment || "") : "";
+  document.getElementById("status").textContent = saved ? "уже розмічено (можна змінити й зберегти знову)" : (empty ? "порожня відповідь: Faithfulness і Language не застосовні, попередньо pass" : "");
+  updateSave(); progress();
+}
+
+function renderCrits() {
+  document.querySelectorAll(".tog button").forEach(b => { b.className = draft[b.dataset.k] === b.dataset.v ? "on-" + b.dataset.v : ""; });
+  updateSave();
+}
+function updateSave() { document.getElementById("save").disabled = !CRITERIA.every(([k]) => draft[k]); }
+
+async function save() {
+  if (document.getElementById("save").disabled) return;
+  const it = items[idx];
+  const body = Object.assign({ answer_id: it.answer_id, comment: document.getElementById("comment").value }, draft);
+  const r = await fetch("/api/label", { method: "POST", headers: { "Content-Type": "application/json", "X-Label-Tool": "1" }, body: JSON.stringify(body) });
+  if (!r.ok) { document.getElementById("status").textContent = "Не збережено: " + (await r.text()); return; }
+  const s = await (await fetch("/api/state")).json(); labels = s.labels;
+  const nextUn = items.findIndex((x, i) => i > idx && !labels[x.answer_id]);
+  const anyUn = items.findIndex(x => !labels[x.answer_id]);
+  idx = nextUn >= 0 ? nextUn : (anyUn >= 0 ? anyUn : idx);
+  show(); window.scrollTo(0, 0);
+}
+
+document.getElementById("save").onclick = save;
+document.getElementById("prev").onclick = () => { if (idx > 0) { idx--; show(); } };
+document.getElementById("next").onclick = () => { if (idx < items.length - 1) { idx++; show(); } };
+document.getElementById("gotoUn").onclick = () => { const i = items.findIndex(x => !labels[x.answer_id]); if (i >= 0) { idx = i; show(); } };
+document.getElementById("toggleRubric").onclick = () => { const r = document.getElementById("rubric"); r.style.display = r.style.display === "block" ? "none" : "block"; };
+document.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey && document.activeElement.tagName !== "TEXTAREA") { e.preventDefault(); save(); }
+});
+load();
+</script>
+</body>
+</html>
