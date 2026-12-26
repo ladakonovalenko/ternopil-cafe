@@ -272,6 +272,12 @@ def run(args, gemini_factory=None) -> int:
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
     out_path = Path(args.out or HERE / f"judge_results_{args.judge_prompt}_{args.answers_version}.json")
     results = json.loads(out_path.read_text(encoding="utf-8"))["results"] if out_path.exists() else {}
+    unparseable = [a for a in answers if not a.get("parse_ok", True)]       # the generator broke the JSON contract: nothing to judge, and it is not an empty answer
+    for a in unparseable:
+        results[a["answer_id"]] = {"answer_id": a["answer_id"], "error": "the generator's output was not parseable JSON (not sent to the judge)"}
+    if unparseable:
+        print(f"{len(unparseable)} answer(s) with unparseable generator output are not sent to the judge: {', '.join(a['answer_id'] for a in unparseable)}")
+    answers = [a for a in answers if a.get("parse_ok", True)]
     keyed = {a["answer_id"]: cache_key(args.judge_prompt, model, a, rubric_text) for a in answers}
     for a in answers:                                      # cached judgements are reused without a request
         if keyed[a["answer_id"]] in cache:

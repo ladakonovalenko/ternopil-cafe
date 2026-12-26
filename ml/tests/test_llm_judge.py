@@ -484,3 +484,19 @@ def test_parser_accepts_camel_case_venue_key():
     assert jd.parse_judge_json(text, {7})["claims"][0]["venue_id"] == 7
     with pytest.raises(jd.JudgeFormatError):
         jd.parse_judge_json(text.replace("venueId", "venue"), {7})
+
+
+def test_unparseable_generator_output_is_not_sent_to_the_judge_and_is_not_an_empty_answer(tmp_path, monkeypatch):
+    monkeypatch.setattr(lj, "BUDGET_PATH", tmp_path / "b.json")
+    monkeypatch.setattr(lj, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(judge, "CACHE", tmp_path / "jc.json")
+    good = {**_answer([{"venue_id": 1, "reason": "Дружня до собак."}]), "answer_id": "q01:v2", "query": "запит 1", "prompt_version": "v2"}
+    broken = {**_answer([]), "answer_id": "q02:v2", "query": "запит 2", "prompt_version": "v2", "parse_ok": False, "raw_output": '[{"id": 1, "reason": "x"}]'}
+    (tmp_path / "answers.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in (good, broken)), encoding="utf-8")
+    made = []
+    factory = lambda c, n, s: made.append(FakeJudgeGemini(c, n, s)) or made[-1]       # noqa: E731
+    args = _judge_args(tmp_path, answers_version="v2", allow_unlabelled=True)
+    assert judge.run(args, factory) == 0
+    res = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))["results"]
+    assert made[0].requests == 1 and "overall" in res["q01:v2"]
+    assert "not parseable" in res["q02:v2"]["error"] and "overall" not in res["q02:v2"]
