@@ -39,6 +39,7 @@ def test_summarize_separates_unjudged_answers_and_counts_claims():
     assert s["overall"]["pass"] == 1 and s["overall"]["pass_if_not_judged_count_as_fail"] == [1, 3]
     assert s["claims"]["total"] == 3 and s["claims"]["supported"] == 2
     assert s["empty_answers"] == 1 and s["mean_picks"] == 1.0
+    assert s["overall_among_non_empty"]["pass"] == 1 and s["overall_among_non_empty"]["n"] == 1
 
 
 def test_size_bias_buckets():

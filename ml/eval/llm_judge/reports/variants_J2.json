@@ -59,6 +59,14 @@
     ]
    },
    "empty_answers": 6,
+   "overall_among_non_empty": {
+    "pass": 27,
+    "n": 44,
+    "wilson95": [
+     0.466,
+     0.743
+    ]
+   },
    "mean_picks": 2.7,
    "deterministic_flags": {}
   },
@@ -120,6 +128,14 @@
     ]
    },
    "empty_answers": 11,
+   "overall_among_non_empty": {
+    "pass": 29,
+    "n": 39,
+    "wilson95": [
+     0.589,
+     0.854
+    ]
+   },
    "mean_picks": 1.82,
    "deterministic_flags": {}
   },
@@ -183,6 +199,14 @@
     ]
    },
    "empty_answers": 9,
+   "overall_among_non_empty": {
+    "pass": 28,
+    "n": 40,
+    "wilson95": [
+     0.546,
+     0.819
+    ]
+   },
    "mean_picks": 2.27,
    "deterministic_flags": {
     "q05": [

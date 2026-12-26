@@ -76,6 +76,10 @@ def summarize(res: dict[str, dict | None]) -> dict:
     out["claims"] = {"total": len(claims), "supported": sup, "per_answer": round(len(claims) / n, 2) if n else 0,
                      "support_wilson95": [round(x, 3) for x in wilson(sup, len(claims))] if claims else None}
     out["empty_answers"] = sum(1 for r in ok.values() if r["deterministic"]["abstained"])
+    # an empty answer passes by construction when nothing fits, so also report the pass share among answers that recommend something
+    full = [r for r in ok.values() if not r["deterministic"]["abstained"]]
+    out["overall_among_non_empty"] = {"pass": sum(r["overall"] == "pass" for r in full), "n": len(full),
+                                      "wilson95": [round(x, 3) for x in wilson(sum(r["overall"] == "pass" for r in full), len(full))] if full else None}
     out["mean_picks"] = round(sum(r["deterministic"]["n_picks"] for r in ok.values()) / n, 2) if n else 0
     out["deterministic_flags"] = {q: r["deterministic"]["flags"] for q, r in ok.items() if r["deterministic"]["flags"]}
     return out
@@ -137,6 +141,7 @@ def format_report(rep: dict) -> str:
     def cell(s): return f"{s['pass']}/{s['n']} [{s['wilson95'][0]:.2f}-{s['wilson95'][1]:.2f}]" if s["n"] else "n/a"
     for name in ("overall", "faithfulness", "relevance", "completeness", "language"):
         L.append(f"{name:16}" + "".join(f"{cell(rep['variants'][v][name]):>22}" for v in VARIANTS))
+    L.append(f"{'non-empty only':16}" + "".join(f"{cell(rep['variants'][v]['overall_among_non_empty']):>22}" for v in VARIANTS))
     L.append(f"{'not judged':16}" + "".join(f"{len(rep['variants'][v]['not_judged']):>22}" for v in VARIANTS))
     L.append(f"{'empty answers':16}" + "".join(f"{rep['variants'][v]['empty_answers']:>22}" for v in VARIANTS))
     L.append(f"{'mean picks':16}" + "".join(f"{rep['variants'][v]['mean_picks']:>22}" for v in VARIANTS))
