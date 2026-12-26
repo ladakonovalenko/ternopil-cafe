@@ -1,0 +1,345 @@
+{
+ "judge_prompt": "J2",
+ "variants": {
+  "v0": {
+   "answers": 50,
+   "judged": 50,
+   "not_judged": [],
+   "faithfulness": {
+    "pass": 44,
+    "n": 50,
+    "wilson95": [
+     0.762,
+     0.944
+    ]
+   },
+   "relevance": {
+    "pass": 33,
+    "n": 50,
+    "wilson95": [
+     0.522,
+     0.776
+    ]
+   },
+   "completeness": {
+    "pass": 39,
+    "n": 50,
+    "wilson95": [
+     0.648,
+     0.872
+    ]
+   },
+   "language": {
+    "pass": 50,
+    "n": 50,
+    "wilson95": [
+     0.929,
+     1.0
+    ]
+   },
+   "overall": {
+    "pass": 33,
+    "n": 50,
+    "wilson95": [
+     0.522,
+     0.776
+    ],
+    "pass_if_not_judged_count_as_fail": [
+     33,
+     50
+    ]
+   },
+   "claims": {
+    "total": 259,
+    "supported": 251,
+    "per_answer": 5.18,
+    "support_wilson95": [
+     0.94,
+     0.984
+    ]
+   },
+   "empty_answers": 6,
+   "mean_picks": 2.7,
+   "deterministic_flags": {}
+  },
+  "v1": {
+   "answers": 50,
+   "judged": 50,
+   "not_judged": [],
+   "faithfulness": {
+    "pass": 44,
+    "n": 50,
+    "wilson95": [
+     0.762,
+     0.944
+    ]
+   },
+   "relevance": {
+    "pass": 44,
+    "n": 50,
+    "wilson95": [
+     0.762,
+     0.944
+    ]
+   },
+   "completeness": {
+    "pass": 41,
+    "n": 50,
+    "wilson95": [
+     0.692,
+     0.902
+    ]
+   },
+   "language": {
+    "pass": 50,
+    "n": 50,
+    "wilson95": [
+     0.929,
+     1.0
+    ]
+   },
+   "overall": {
+    "pass": 40,
+    "n": 50,
+    "wilson95": [
+     0.67,
+     0.888
+    ],
+    "pass_if_not_judged_count_as_fail": [
+     40,
+     50
+    ]
+   },
+   "claims": {
+    "total": 156,
+    "supported": 150,
+    "per_answer": 3.12,
+    "support_wilson95": [
+     0.919,
+     0.982
+    ]
+   },
+   "empty_answers": 11,
+   "mean_picks": 1.82,
+   "deterministic_flags": {}
+  },
+  "v2": {
+   "answers": 50,
+   "judged": 49,
+   "not_judged": [
+    "n24"
+   ],
+   "faithfulness": {
+    "pass": 47,
+    "n": 49,
+    "wilson95": [
+     0.863,
+     0.989
+    ]
+   },
+   "relevance": {
+    "pass": 39,
+    "n": 49,
+    "wilson95": [
+     0.664,
+     0.885
+    ]
+   },
+   "completeness": {
+    "pass": 43,
+    "n": 49,
+    "wilson95": [
+     0.758,
+     0.943
+    ]
+   },
+   "language": {
+    "pass": 49,
+    "n": 49,
+    "wilson95": [
+     0.927,
+     1.0
+    ]
+   },
+   "overall": {
+    "pass": 37,
+    "n": 49,
+    "wilson95": [
+     0.619,
+     0.854
+    ],
+    "pass_if_not_judged_count_as_fail": [
+     37,
+     50
+    ]
+   },
+   "claims": {
+    "total": 158,
+    "supported": 156,
+    "per_answer": 3.22,
+    "support_wilson95": [
+     0.955,
+     0.997
+    ]
+   },
+   "empty_answers": 9,
+   "mean_picks": 2.27,
+   "deterministic_flags": {
+    "q05": [
+     "identical_reasons"
+    ],
+    "n23": [
+     "identical_reasons"
+    ]
+   }
+  }
+ },
+ "vs_v0": {
+  "v1": {
+   "paired_queries": 50,
+   "pass_to_fail": [
+    "n09",
+    "n23",
+    "q19"
+   ],
+   "fail_to_pass": [
+    "n01",
+    "n02",
+    "n04",
+    "n08",
+    "n10",
+    "n11",
+    "n16",
+    "n18",
+    "q09",
+    "q24"
+   ],
+   "sign_test_p": 0.092,
+   "overall_diff": 0.14,
+   "overall_diff_bootstrap95": [
+    0.02,
+    0.28
+   ]
+  },
+  "v2": {
+   "paired_queries": 49,
+   "pass_to_fail": [
+    "n06",
+    "q13"
+   ],
+   "fail_to_pass": [
+    "n01",
+    "n02",
+    "n08",
+    "n10",
+    "n16",
+    "n18",
+    "q09"
+   ],
+   "sign_test_p": 0.18,
+   "overall_diff": 0.102,
+   "overall_diff_bootstrap95": [
+    0.0,
+    0.224
+   ]
+  }
+ },
+ "overall_by_kind": {
+  "v0": {
+   "colloquial": [
+    5,
+    9
+   ],
+   "complex": [
+    7,
+    10
+   ],
+   "detail_probe": [
+    4,
+    6
+   ],
+   "no_answer": [
+    2,
+    6
+   ],
+   "odd": [
+    3,
+    3
+   ],
+   "simple": [
+    12,
+    16
+   ]
+  },
+  "v1": {
+   "colloquial": [
+    7,
+    9
+   ],
+   "complex": [
+    8,
+    10
+   ],
+   "detail_probe": [
+    5,
+    6
+   ],
+   "no_answer": [
+    5,
+    6
+   ],
+   "odd": [
+    2,
+    3
+   ],
+   "simple": [
+    13,
+    16
+   ]
+  },
+  "v2": {
+   "colloquial": [
+    7,
+    9
+   ],
+   "complex": [
+    4,
+    9
+   ],
+   "detail_probe": [
+    5,
+    6
+   ],
+   "no_answer": [
+    4,
+    6
+   ],
+   "odd": [
+    3,
+    3
+   ],
+   "simple": [
+    14,
+    16
+   ]
+  }
+ },
+ "size_bias": {
+  "0 picks": {
+   "answers": 26,
+   "overall_pass": 26
+  },
+  "1 pick": {
+   "answers": 42,
+   "overall_pass": 31
+  },
+  "2-3 picks": {
+   "answers": 36,
+   "overall_pass": 21
+  },
+  "4-5 picks": {
+   "answers": 45,
+   "overall_pass": 32
+  }
+ }
+}
