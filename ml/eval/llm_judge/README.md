@@ -154,7 +154,8 @@ Judge tuning log (dev only):
 | version | what | dev result (20 answers, against the blind human labels) |
 |---|---|---|
 | J1 | first draft: claim-level faithfulness, rubric verbatim | overall: agreement 0.55 [0.35-0.75] vs 0.75 for "always pass", kappa 0.10 [-0.28-0.49]; 7 false fail, 2 false pass. Faithfulness: kappa -0.15 (2 human fails, 4 judge fails). The judge fails 10 of 20, the human 5 of 20 |
-| J2 | J1 + a calibration block (suitability conclusions and atmosphere conditions need not match word for word; concrete conditions still must) | *not run yet* |
+| J2 | J1 + a calibration block (suitability conclusions and atmosphere conditions need not match word for word; concrete conditions still must) | overall: agreement 0.65 [0.45-0.85] vs 0.75 for "always pass", kappa 0.22 [-0.20-0.63], 2 false pass / 5 false fail; the judge fails 8 of 20, the human 5; it catches 3 of the 5 human fails (q02, n08, n11). Faithfulness: 2 human fails, 2 judge fails, none in common |
+| J3 | **not made, on purpose** | what is left on dev can only be "fixed" by relaxing concrete conditions (sockets, a meeting room, vegan), which contradicts the rubric and would fit the judge to the labeller's style rather than to the rubric. J2 was frozen on 2026-12-26 |
 
 **Reading of the J1 disagreements (the author's reading, to be confirmed by the labeller).** Of the 9 answers where overall differs, the written rubric
 supports the judge in 8 and is unclear in 1 (q04). The judge applies the rubric literally ("one of the query's conditions is not confirmed by the fields
@@ -178,6 +179,59 @@ per day**; the Flash Lite models get 500 and Gemma 4 gets 14,400 (with 16K input
 So the two usable judges err in opposite directions (3.5 Flash too strict by the literal rubric, Flash Lite too lenient); both numbers stay in this log.
 All of these use 19-20 answers with 5 human fails, so the intervals are wide; they are a reason to be careful, not a ranking of the models.
 
+### 8.2b Final numbers of the frozen judge J2 (judge model `gemini-3.5-flash`, temperature 0)
+
+Positive class = fail. "Always pass" is the accuracy of a judge that never fails anything. `kappa` is Cohen's kappa. Brackets are bootstrap 95% intervals
+(2000 resamples, fixed seed). The numbers come from `agreement.py agree` and are saved in `reports/`.
+
+| split (answers) | criterion | human fails | judge fails | agreement | always pass | kappa | false pass / false fail |
+|---|---|---|---|---|---|---|---|
+| **test (30), reported** | faithfulness | 0 | 4 | 0.87 [0.73-0.97] | 1.00 | 0.00 | 0 / 4 |
+| | relevance | 4 | 9 | 0.70 | 0.87 | 0.15 | 2 / 7 |
+| | completeness | 7 | 6 | 0.63 | 0.77 | -0.08 | 6 / 5 |
+| | language | 0 | 0 | 1.00 | 1.00 | n/a | 0 / 0 |
+| | **overall** | 4 | 9 | **0.70 [0.53-0.87]** | 0.87 | **0.15 [-0.17-0.49]** | 2 / 7 |
+| dev (20), used for tuning | faithfulness | 2 | 2 | 0.80 | 0.90 | -0.11 | 2 / 2 |
+| | **overall** | 5 | 8 | 0.65 [0.45-0.85] | 0.75 | 0.22 [-0.20-0.63] | 2 / 5 |
+| all 50, v0 (descriptive) | faithfulness | 2 | 6 | 0.84 [0.72-0.94] | 0.96 | -0.06 | 2 / 6 |
+| | relevance | 9 | 17 | 0.68 [0.54-0.80] | 0.82 | 0.20 [-0.07-0.45] | 4 / 12 |
+| | completeness | 12 | 11 | 0.62 [0.48-0.74] | 0.76 | -0.07 | 10 / 9 |
+| | **overall** | 9 | 17 | 0.68 [0.54-0.80] | 0.82 | 0.20 [-0.07-0.45] | 4 / 12 |
+
+**What this says, plainly.** On this data the judge does **not** agree with the blind human labels better than chance in any way that can be
+distinguished from zero: every kappa interval contains 0, and for overall the agreement is *below* the "always pass" baseline. It fails about twice as many
+answers as the human (17 vs 9 of 50), and most of its disagreements are *false fails* (12 of 16 overall disagreements on all 50). So it is **a strict,
+coarse detector of "something here is not confirmed by the data", not a measure that can replace a human**. The test numbers were produced once, after
+the prompt was frozen; they are not better than the dev numbers, which is the honest outcome of tuning on 20 answers.
+
+Numbers for faithfulness on test cannot be read as agreement: the human found no unfaithful answer in the 30 test answers, so the 4 judge fails are
+all counted as false fails, and kappa is 0 by construction. The synthetic test in 8.4 is what says something about the judge's faithfulness.
+
+### 8.2c Disagreements read one by one (`disagreements_J2_*.md`, local, not committed)
+
+The same list covers cases where the human, not the judge, was wrong. "Rubric" means the written `RUBRIC.md`.
+
+| answer | query (short) | human | judge | who is closer to the rubric, and why |
+|---|---|---|---|---|
+| n18 | coffee shop with coworking and a meeting room | pass | fail | **judge**. The one pick has no coworking or meeting room in its fields; the rubric says an unconfirmed concrete condition fails, and `[]` was the right answer |
+| q24 | vegan menu | pass | fail | **judge**. The venue has lactose-free and gluten-free dishes; that is not vegan. The model stretched the data |
+| q09 | breakfast before classes | pass | fail (faithfulness) | **judge**. For two venues the reasons say "quick breakfast before study" and "choose a breakfast", the data says neither; claim-level checking is built to catch this |
+| q18 | coffee near the drama theatre | pass | fail (faithfulness) | the judge follows the rubric (outside knowledge is unsupported), but the sentence may well be true in the real world, so a rubric choice, not a bug |
+| n15 | open on Sunday until late at night | pass | fail | **judge** on the main point: two of four picks close at 22:00, which is not "late night". The human label looks too lenient. The judge's faithfulness fail on one reason is a second, separate claim I did not re-verify |
+| q22 | Italian cuisine and a terrace | fail | pass | **judge by the letter**: the context of the second pick does say Italian dishes and a terrace. The human is stricter ("not its main cuisine, another venue fits better"), which is a ranking preference the rubric does not contain |
+| q17 | board games with friends | fail (all 4 criteria) | pass | **judge**. Both venues state board games. The human comment is about "a better place exists", and a faithfulness fail without an invented detail is a labelling slip |
+| n11 | dinner, unpretentious but nice | fail (all 4) | fail relevance/overall, pass faithfulness | overall agrees; the **faithfulness** fail in the human label is a relevance complaint filed under the wrong criterion |
+| q03 | sit late in the evening and order something | fail | pass | **human**, and the judge is inconsistent: it passes a venue that closes at 22:00 here, and fails the same fact as "not late" in n15 |
+| q25 | inexpensive set lunch | pass | fail | **unclear, judge probably too strict**: one pick is a budget canteen with lunches, the other has business lunches but a higher price tier; no venue is both, and a user would accept either |
+| n13, n19, q10 | empty or one-venue answers | fail completeness | pass | different taste: the human wanted *something* returned; the judge accepts `[]` when the data confirms nothing. The rubric sides with the judge |
+
+Pattern: in 8 of the 11 rows the rubric supports the judge, in 1 (q03) the human, 1 (q25) is open and 1 (n11) is a mis-filed label. The human labels are, on multi-condition and "unconfirmed detail" queries,
+more forgiving than the rubric she wrote herself; in a few cases (q22, q17, n11) they are stricter or file the complaint under another criterion.
+Her own labels are not consistent either: q02 fails a venue that has only the tag "for children", n02 passes the same situation. The original blind labels were
+**not** edited after the judge was seen. An adjudicated comparison (labels revised after reading the judge) would be a different, clearly marked analysis and
+would overstate agreement; the honest way to improve the reference is a **repeat blind labelling** of the 50 answers after some days, which also measures the
+human test-retest agreement, i.e. the ceiling any judge can be asked to reach (not done yet).
+
 ### 8.3 Generation variants (`prompts.py`)
 
 Designed from the failure *pattern* of the labels (weak picks, no "nothing fits"), not from the sentences of the failing answers, and with no word taken from
@@ -200,16 +254,104 @@ feature flag, described in the PR.
 untouched copies as controls. The judge should flag every injected answer and none of the controls. This gives a recall for invented details that
 the real data cannot give. Limit: the facts are blunt, so this is an upper bound; it says nothing about subtle exaggeration.
 
-### 8.5 Updated request budget (cap 400)
+Result (judge J2, 24 answers; only the faithfulness row is read; the language row on these is an artifact of the injected sentence):
 
-| step | requests |
-|---|---|
-| used so far (embeddings + 50 baseline answers, incl. 3 retries) | 53 |
-| judge J1 on dev, then up to two revisions on dev | 20 + 20 + 20 |
-| frozen judge on test | 30 |
-| generate v1 and v2 for 50 queries | 100 |
-| frozen judge on v1 and v2 (v0 is already judged on dev+test) | 100 |
-| synthetic test (controls are served from the cache) | 12 |
-| **total (without retries)** | **355** |
+| | injected (12) | controls (12) | all 24 |
+|---|---|---|---|
+| judged unfaithful | **12 of 12** (the unsupported claim it names is the injected sentence each time) | 1 of 12 (n02) | |
+| agreement with truth | | | 0.92 [0.79-1.00], kappa 0.83 [0.55-1.00], 1 false pass (n11, truth = the human label) / 1 false fail (n02) |
 
-Retries also count, so about 45 requests remain as a reserve. If J2 or J3 is not needed, the saving stays in the reserve.
+Recall of 12 of 12 has a one-sided Wilson 95% lower bound of about 0.76, so the honest sentence is "it caught every blunt invention in 12 tries", not "it catches
+99%". Together with 8.2b this separates two things: the judge reliably finds *invented* details (when they are blunt), but is strict about *unconfirmed
+fit*, which is where it disagrees with the human.
+
+### 8.5 Request budget (cap 400 in the counter `budget.py`; real values)
+
+Counter after each step (retries and failed attempts are counted):
+
+| step | requests | counter |
+|---|---|---|
+| dev-run, 50 baseline answers, J1 on dev | | 80 |
+| three failed Gemma attempts | 3 | 83 |
+| generate v1 (50 answers) | 51 | 134 |
+| J1 on dev with `gemini-3.5-flash-lite` | 22 | 156 |
+| generate v2 (50 answers) | 53 | 209 |
+| J2 on dev (partial, stopped by the free-tier daily limit; then finished) | 22 + 6 | 238 |
+| J2 on test (once, frozen) | 30 | 268 |
+| J2 on v1 / on v2 | 44 / 40 | 312 / 352 |
+| synthetic test (controls from the cache) | 12 | 364 |
+
+Two or three interrupted Gemma attempts were not recorded, so true usage is slightly higher. The plan changed during the work: the free tier allows 20 requests
+a day for the judge model, so the project was moved to a paid tier (a new key in a project with billing, kept only in `ml/.env`). The actual cost is not
+measured here: it has to be read from the cloud billing page (a budget alert at 10 USD exists, it only warns). No request was made against the production
+database or site.
+
+### 8.6 What the judge says about the current generation (v0)
+
+Frozen J2 on all 50 v0 answers (Wilson 95%): overall pass **33 of 50 (0.52-0.78)**, faithfulness 44 (0.76-0.94), relevance 33, completeness 39, language 50.
+For comparison the *human* overall pass is 41 of 50, so the judge is stricter, as 8.2b shows.
+
+* **Invented details are rare.** 8 of 259 claims (3%) are unsupported, in 6 answers. Examples, in the judge's words: "the cafe has a special zone for children"
+  (the data only has the tag), "works until late at night" (not stated), "you can choose a breakfast" (not stated), "the drama theatre is on the Theatre
+  square" (outside knowledge), "a cosy atmosphere" and "suits an evening out" (empty conclusions). Most are *plausible-sounding paraphrases that go one step beyond the data*.
+* **The typical problem is fit, not fabrication.** 17 answers fail relevance: a venue is recommended although one concrete condition of the query is not confirmed by
+  its fields (sockets, a meeting room, vegan, "late" for a venue that closes at 22:00). The rubric's strict rule is the reason these show up.
+* **Padding.** 12 of 50 answers list five venues; answers with 5 claims or more contain all the faithfulness failures of v0 (6 of 29 such answers, 0 of 15 shorter ones).
+  The prompt asks for "the best matching", and the model fills the list.
+* **No clean abstention.** Only 6 answers are empty; for the 6 "nothing in the data" queries v0 passes 2 of 6 (it recommends something close). In the product an empty
+  answer silently turns into plain retrieval, so this is also a product question.
+* By kind (overall pass): simple 12/16, complex 7/10, colloquial 5/9, detail probes 4/6, no-answer 2/6, odd 3/3.
+
+### 8.7 Comparing the generation variants with the frozen judge
+
+All three variants judged by the same frozen J2 on the same 50 queries. v2 has one answer the judge never saw (the model wrote `id` instead of `venue_id`, so the
+parser cannot read it): it is excluded from the shares and counted as a format failure (1 of 50). If it were counted as a fail, v2 is 37 of 50.
+
+| | v0 (current) | v1 strict fit | v2 cite and abstain |
+|---|---|---|---|
+| **overall pass** | 33/50 [0.52-0.78] | **40/50 [0.67-0.89]** | 37/49 [0.62-0.85] |
+| faithfulness | 44/50 | 44/50 | 47/49 |
+| relevance | 33/50 | 44/50 | 39/49 |
+| completeness | 39/50 | 41/50 | 43/49 |
+| language | 50/50 | 50/50 | 49/49 |
+| **overall pass among answers that recommend something** | 27/44 [0.47-0.74] | 29/39 [0.59-0.85] | 28/40 [0.55-0.82] |
+| empty answers | 6 | 11 | 9 |
+| mean number of picks | 2.70 | 1.82 | 2.27 |
+| unsupported claims / all claims | 8/259 | 6/156 | 2/158 |
+| format failures | 0 | 0 | 1 |
+| paired with v0: fail to pass / pass to fail | | 10 / 3 | 7 / 2 |
+| difference in overall pass (bootstrap 95%), sign test | | +0.14 (+0.02 to +0.28), p = 0.09 | +0.10 (0.00 to +0.22), p = 0.18 |
+
+By kind (overall pass v0 / v1 / v2): simple 12/13/14 of 16; complex 7/8/4 (of 10, 10, 9); colloquial 5/7/7 of 9; detail probes 4/5/5 of 6; no-answer 2/5/4 of 6; odd 3/2/3 of 3.
+
+**Reading.** v1 is the best by the judge: +7 answers overall, fewer weak picks, relevance 33 to 44, and better on the "nothing fits" queries (2 to 5 of 6).
+But three cautions go with that number. (1) The improvement is **not clearly significant** on 50 queries (the interval of the difference touches zero; p = 0.09).
+(2) Part of it is mechanical: with fewer picks, every pick has to satisfy every condition fewer times, and an empty answer passes automatically (v1 has 11 of them);
+among answers that actually recommend something the gain is smaller (61% to 74%) with overlapping intervals. Fewer, better picks is also a *product* trade-off:
+the user sees less. (3) The judge is the same model family as the generator and was only moderately aligned with the human, so a "win by the judge" is a reason to
+look at the answers, not a result. That look is the manual check in 8.8. v2 has the best faithfulness (2 unsupported claims of 158, 47 of 49 faithful) and
+completeness, but one format failure and a drop on complex queries (4 of 9), so it is not the default candidate; it is the one to take if inventions are the
+main worry.
+
+Judge size check (pooled over the three variants): overall pass by number of picks is 26/26 for empty answers, 31/42 for one pick, 21/36 for two or three,
+32/45 for four or five; and in each variant the answers with five claims or more carry most of the faithfulness fails (v0 6 of 29, v1 5 of 14, v2 0 of 14).
+That is not a proof of a "length bias" of the judge (longer answers also have more chances to be wrong), but it means that comparing variants of different length by
+pass share favours the shorter one; the non-empty row and the claim-level row above are the fairer readings.
+
+### 8.8 Manual check of the proposed variant (10 answers, blind)
+
+`python ml/eval/llm_judge/manual_check.py build` writes a shuffled list of 10 queries with the v0 answer and the v1 answer as "A" and "B" (which is which is hidden,
+the judge verdict is not shown). The list contains all queries where the judge moved v1 from pass to fail (3) and a seeded random draw of those moved from fail to
+pass (7), so it tests the judge's direction on the cases that make v1 look better; it says nothing about unchanged answers. The author fills `manual_check_answers.txt`
+and `manual_check.py score` compares the choices with the judge. **Not run yet**; the result belongs here when it is.
+
+### 8.9 Limits (read before quoting anything)
+
+* 50 queries, 9 human fails: every interval is wide, and the judge tuning used 20 answers.
+* The judge is strict and only weakly aligned with the human (kappa 0.15 on test, interval contains 0). It is useful for finding *candidates* for problems and for
+  comparing variants coarsely, not for absolute quality claims.
+* I (the assistant) saw all 50 answers when designing v1 and v2. The prompt wording is generic and a test forbids words of the evaluation queries, but the variants are not blind to the queries.
+* Judge and generator are the same model family; self-preference is not excluded, and the one different-family judge tried (Gemma) was unavailable (503).
+* Faithfulness against the human cannot be assessed on this data (2 human fails, none in test); only the synthetic test says something, and it is an upper bound.
+* The judge model name `gemini-3.5-flash` appears to resolve to a 3.6 Flash quota bucket; I did not check whether the alias moved between runs.
+* A feature flag proposal (`docs/prs/eval-llm-judge-phaseB.md`) changes no production code and nothing is measured on real users.
