@@ -12,9 +12,14 @@ current generation, (3) is there a prompt that is better, and by how much.
 * **Prompt variants, judged by the frozen J2 on all 50 queries (overall pass):** current 33, **v1 "strict fit" 40**, v2 "cite and abstain" 37 of 49 judged (one answer with a wrong JSON key, counted as a format failure).
   v1 vs current, paired: 10 answers fail to pass, 3 pass to fail, +0.14 [+0.02-+0.28], sign test p = 0.09, so **not clearly significant**. Part of the gain is mechanical: v1 returns fewer venues (1.8 against 2.7) and more empty answers (11 against 6);
   among answers that recommend something the pass share is 29/39 against 27/44.
+  The blind manual check then went the other way (see below).
 
-## Proposal (NOT applied): `RAG_PROMPT_VARIANT` behind the existing flag
-No production code is changed in this PR. If the manual check (`manual_check.py`, section 8.8 of the README) supports it, a follow-up PR would:
+## Manual check (blind, 10 answers, 7 of them chosen among those the judge moved from fail to pass)
+I preferred the current prompt in 5, v1 in 1, equal in 4; the judge's direction agreed in 0 of 6 preferences. In all five cases where I preferred v0, v1 had returned an empty list or one venue.
+So the judge-measured gain of v1 is **not confirmed** by a human look, and what differs is the policy on abstention (see README 8.8). **I do not recommend switching to v1.**
+
+## Option (NOT applied, not recommended on this evidence): `RAG_PROMPT_VARIANT` behind the existing flag
+No production code is changed in this PR. If the question of abstention is decided differently later, a follow-up PR could:
 * add `RAG_PROMPT_VARIANT` (env, default `v0`) next to `SEMANTIC_SEARCH_ENABLED` in `backend/app/routers/semantic.py`; with `v0` the behaviour is byte-for-byte the current one;
 * with `v1`, use the text of `prompts.VARIANTS["v1"]` instead of `RAG_PROMPT` (the output contract is the same JSON array, `[]` allowed, so `parse_rag_answer` is unchanged);
 * keep the existing fallback: an empty or unparseable answer still falls back to plain retrieval;

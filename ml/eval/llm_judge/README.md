@@ -329,7 +329,7 @@ But three cautions go with that number. (1) The improvement is **not clearly sig
 (2) Part of it is mechanical: with fewer picks, every pick has to satisfy every condition fewer times, and an empty answer passes automatically (v1 has 11 of them);
 among answers that actually recommend something the gain is smaller (61% to 74%) with overlapping intervals. Fewer, better picks is also a *product* trade-off:
 the user sees less. (3) The judge is the same model family as the generator and was only moderately aligned with the human, so a "win by the judge" is a reason to
-look at the answers, not a result. That look is the manual check in 8.8. v2 has the best faithfulness (2 unsupported claims of 158, 47 of 49 faithful) and
+look at the answers, not a result. That look is the manual check in 8.8, **and it did not support v1** (see there). **Update after the manual check (8.8): the human preferred v0 in 5 of 10 items and v1 in 1, so "v1 is the best" holds only by the judge's rubric.** v2 has the best faithfulness (2 unsupported claims of 158, 47 of 49 faithful) and
 completeness, but one format failure and a drop on complex queries (4 of 9), so it is not the default candidate; it is the one to take if inventions are the
 main worry.
 
@@ -343,7 +343,29 @@ pass share favours the shorter one; the non-empty row and the claim-level row ab
 `python ml/eval/llm_judge/manual_check.py build` writes a shuffled list of 10 queries with the v0 answer and the v1 answer as "A" and "B" (which is which is hidden,
 the judge verdict is not shown). The list contains all queries where the judge moved v1 from pass to fail (3) and a seeded random draw of those moved from fail to
 pass (7), so it tests the judge's direction on the cases that make v1 look better; it says nothing about unchanged answers. The author fills `manual_check_answers.txt`
-and `manual_check.py score` compares the choices with the judge. **Not run yet**; the result belongs here when it is.
+and `manual_check.py score` compares the choices with the judge.
+
+**Result (author, 2026-12-26, 10 items, blind):** v1 better in **1**, v0 better in **5**, equal in 4. Where she preferred one answer (6 items), the judge's direction agreed in **0 of 6**.
+
+| item | query | author | judge | picks v0 / v1 |
+|---|---|---|---|---|
+| 1 | n01 | v0 | v1 | 5 / 0 |
+| 2 | n18 | v0 | v1 | 1 / 0 |
+| 3 | n11 | equal | v1 | 3 / 0 |
+| 4 | n09 | equal | v0 | 5 / 5 |
+| 5 | n23 | v1 | v0 | 3 / 3 |
+| 6 | n10 | v0 | v1 | 4 / 1 |
+| 7 | q09 | equal | v1 | 4 / 3 |
+| 8 | n08 | v0 | v1 | 4 / 1 |
+| 9 | n04 | v0 | v1 | 4 / 1 |
+| 10 | q19 | equal | v0 | 5 / 5 |
+
+**How to read it.** The list is built to test the judge where v1 looks best (7 of 10 items are fail to pass), so this is not an estimate of how often v1 beats v0, and 10 items
+are few. It is, however, a direct failure of the claim "v1 is better because the judge says so": on the 6 items with a preference, the judge pointed the other way every time.
+The pattern is visible in the table (not in her stated reasons, which were not recorded): in all five items where she preferred v0, v1 had returned an empty list or a single venue
+(0, 0, 1, 1, 1 picks) against 1 to 5 for v0. That agrees with her labels in 8.2c, where she failed empty answers for completeness (n13, n19, q10) and passed answers with an
+unconfirmed detail (n18, q24). So the real disagreement is **about abstention**: the rubric (and the judge) prefer `[]` when no venue confirms every condition, the author prefers a
+plausible venue that the user can check. Which one is right is a product decision, not something this evaluation can decide.
 
 ### 8.9 Limits (read before quoting anything)
 

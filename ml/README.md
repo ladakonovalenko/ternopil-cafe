@@ -208,6 +208,7 @@ recommend venues that do not fit, does it say "nothing fits" when that is true? 
 | Judge, synthetic test of invented details | flags 12 of 12 injected fabricated facts; agreement 0.92, kappa 0.83 [0.55-1.00] on 24 answers |
 | Generation prompts, judged overall pass (50 queries) | current 33; "strict fit" 40; "cite and abstain" 37 of 49 judged (one format failure) |
 | "strict fit" vs current, paired | 10 answers fail to pass, 3 pass to fail; +0.14 [+0.02-+0.28], sign test p = 0.09 |
+| Blind manual check of 10 answers (7 of them changed fail to pass by the judge) | the author preferred the current prompt in 5, "strict fit" in 1, equal in 4; the judge's direction agreed in 0 of 6 preferences |
 
 **What can and cannot be said.**
 * The judge is a **strict, coarse detector**, not a replacement for a human: against the blind labels its kappa is small and its interval contains 0. Reading the disagreements one by one,
@@ -215,8 +216,9 @@ recommend venues that do not fit, does it say "nothing fits" when that is true? 
   for "late at night"), and a few where the labeller was stricter than the rubric or filed a complaint under the wrong criterion.
 * The judge reliably finds blunt *invented* details (12/12), which the real data cannot test: the current generator rarely invents (8 of 259 claims unsupported); its typical problem is
   recommending venues whose data does not confirm every condition, and padding the list to five.
-* The "strict fit" prompt looks better by the judge, but the gain is not clearly significant on 50 queries, and it is partly mechanical (fewer picks, more empty answers: 11 against 6).
-  It is therefore proposed behind a feature flag with a manual check, not switched on. Production generation code is unchanged.
+* The "strict fit" prompt looks better by the judge, but the gain is not clearly significant on 50 queries, it is partly mechanical (fewer picks, more empty answers: 11 against 6),
+  and the blind manual check **did not confirm it**: the author preferred the current prompt where it returned several venues and v1 returned none or one. The disagreement is about whether to answer
+  "nothing fits" or to offer a plausible venue, which is a product decision. No variant is recommended for production; the code is unchanged.
 * Limits: 50 queries and 9 human fails; the judge and the generator are the same model family; the author saw all answers when writing the variants; the judge was tuned on 20 answers.
 
 ## Limitations (read these before quoting any number)
