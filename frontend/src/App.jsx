@@ -3,6 +3,8 @@ import { api } from "./api.js";
 import { getFavorites, toggleFavorite, getRecentlyViewed, addRecentlyViewed } from "./favorites.js";
 import { getDistanceKm } from "./distance.js";
 import { getInitialTheme, applyTheme } from "./theme.js";
+import ThemeSwitcher from "./components/ThemeSwitcher.jsx";
+import BackToTop from "./components/BackToTop.jsx";
 import { cloudinarySizes } from "./cloudinary.js";
 import { useLanguage } from "./i18n/LanguageContext.jsx";
 import Hero from "./components/Hero.jsx";
@@ -14,7 +16,6 @@ import VenueDetail from "./components/VenueDetail.jsx";
 import AdminPanel from "./components/AdminPanel.jsx";
 
 export default function App() {
-  const { t } = useLanguage();
   const isAdmin = useMemo(
     () => new URLSearchParams(window.location.search).has("admin"),
     []
@@ -26,16 +27,7 @@ export default function App() {
     applyTheme(theme);
   }, [theme]);
 
-  const themeToggle = (
-    <button
-      onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-      aria-label={theme === "dark" ? t("app.themeToLight") : t("app.themeToDark")}
-      className="fixed top-4 right-4 z-40 w-10 h-10 rounded-full bg-surface border border-line
-                 flex items-center justify-center hover:border-accent transition-colors"
-    >
-      {theme === "dark" ? "☀️" : "🌙"}
-    </button>
-  );
+  const themeToggle = <ThemeSwitcher theme={theme} onChange={setTheme} />;
 
   if (isAdmin) {
     return (
@@ -278,12 +270,19 @@ function PublicSite({ themeToggle }) {
   }, [searchResults]);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="min-h-screen flex flex-col relative isolate">
+      {/* Хвилі на фоні: чисто декоративні, з відтінків акценту поточної теми */}
+      <div className="bg-waves" aria-hidden="true">
+        <span className="w1" />
+        <span className="w2" />
+        <span className="w3" />
+      </div>
       {themeToggle}
+      <BackToTop />
       <button
         onClick={() => setLang((l) => (l === "uk" ? "en" : "uk"))}
         aria-label={lang === "uk" ? "Switch to English" : "Перемкнути на українську"}
-        className="fixed top-4 right-16 z-40 w-10 h-10 rounded-full bg-surface border border-line
+        className="fixed top-4 right-[8.25rem] z-40 w-10 h-10 rounded-full bg-surface border border-line
                    flex items-center justify-center font-body text-xs font-medium text-ink-soft
                    hover:border-accent hover:text-accent transition-colors"
       >
@@ -314,7 +313,7 @@ function PublicSite({ themeToggle }) {
         {searchQuery ? (
           <section className="max-w-5xl xl:max-w-7xl mx-auto">
             <div className="flex items-center justify-between px-6 mb-6 flex-wrap gap-3">
-              <p className="font-display italic text-lg text-ink">
+              <p className="font-display font-bold text-lg text-ink">
                 {t("app.searchResultsFor", { query: searchQuery })}
               </p>
               <div className="flex items-center gap-3">
@@ -388,10 +387,10 @@ function PublicSite({ themeToggle }) {
                 onClick={handleNearbyToggle}
                 disabled={locationLoading}
                 aria-pressed={!!userLocation}
-                className={`font-body text-sm px-4 py-2 rounded-full border transition-colors disabled:opacity-50 ${
+                className={`font-body text-sm font-semibold px-4 py-2 rounded-full btn-fill chip-pop shadow-soft disabled:opacity-50 ${
                   userLocation
-                    ? "bg-accent text-surface border-accent"
-                    : "bg-transparent text-ink-soft border-line hover:border-accent hover:text-accent"
+                    ? "bg-accent text-surface"
+                    : "bg-surface text-ink hover:text-surface"
                 }`}
               >
                 {locationLoading
@@ -410,10 +409,10 @@ function PublicSite({ themeToggle }) {
               <button
                 onClick={() => setShowFavoritesOnly((v) => !v)}
                 aria-pressed={showFavoritesOnly}
-                className={`font-body text-sm px-4 py-1.5 rounded-full border transition-colors ${
+                className={`font-body text-sm font-semibold px-4 py-1.5 rounded-full shadow-soft transition-colors ${
                   showFavoritesOnly
-                    ? "bg-accent text-surface border-accent"
-                    : "border-line text-ink-soft hover:border-accent hover:text-accent"
+                    ? "bg-accent text-surface"
+                    : "bg-surface text-ink hover:text-accent"
                 }`}
               >
                 {showFavoritesOnly ? "♥" : "♡"} {t("app.favoritesButton")}

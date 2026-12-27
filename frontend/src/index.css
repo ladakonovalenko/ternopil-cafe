@@ -3,10 +3,10 @@
 @tailwind utilities;
 
 :root {
-  --color-bg: 245 246 243;
-  --color-surface: 255 255 255;
-  --color-ink: 32 42 36;
-  --color-ink-soft: 74 84 79;
+  --color-bg: 246 247 243;
+  --color-surface: 255 254 251;
+  --color-ink: 28 40 35;
+  --color-ink-soft: 74 86 80;
   --color-accent: 43 108 94;
   --color-accent-soft: 228 238 234;
   --color-accent-dark: 31 79 69;
@@ -14,22 +14,84 @@
   --color-line: 223 227 221;
   /* Рамки полів форм: ≥ 3:1 до фону (WCAG 1.4.11), на відміну від декоративних ліній */
   --color-line-strong: 135 146 140;
+  /* Зірки рейтингу (заповнена / порожня) і маркери карти за категорією */
+  --color-star-on: 185 138 62;
+  --color-star-off: 223 227 221;
+  --marker-cafe: 43 108 94;
+  --marker-restaurant: 185 138 62;
+  --marker-bar: 124 63 88;
+  --marker-other: 91 102 96;
+  --marker-border: 245 246 243;
+  --color-edge: 31 79 69; /* «товщина» об'ємної кнопки: темніша за акцент */
+  /* Об'єм: колір тіней і три відтінки акценту для хвиль на фоні (лише відтінки самої теми) */
+  --shadow-c: 24 70 60;
+  --wave-1: 50 150 124;
+  --wave-2: 22 84 70;
+  --wave-3: 176 224 210;
+  --hl-a: 0.6; /* яскравість внутрішнього світлого «блиску» верхнього краю */
 }
 
-/* Темна тема — той самий теал, адаптований для темного фону: яскравіший
-   акцент (темний теал на фоні читався б надто приглушено), теплий
+/* Темна тема — майже чорний зелений фон і неоново-м'ятний акцент, теплий
    світлий текст замість білого. */
 .dark {
-  --color-bg: 19 27 23;
-  --color-surface: 29 39 33;
+  --color-bg: 10 16 14;
+  --color-surface: 21 30 27;
   --color-ink: 233 241 236;
   --color-ink-soft: 172 196 185;
-  --color-accent: 79 184 156;
-  --color-accent-soft: 38 54 46;
-  --color-accent-dark: 107 203 177;
+  --color-accent: 94 234 190;
+  --color-accent-soft: 24 46 40;
+  --color-accent-dark: 130 245 208;
   --color-gold: 217 166 94;
-  --color-line: 46 58 52;
+  --color-line: 40 54 48;
   --color-line-strong: 108 128 118;
+  /* Ті самі значення, що були захардкоджені в компонентах, — вигляд темної теми не змінюється */
+  --color-star-on: 185 138 62;
+  --color-star-off: 223 227 221;
+  --marker-cafe: 43 108 94;
+  --marker-restaurant: 185 138 62;
+  --marker-bar: 124 63 88;
+  --marker-other: 91 102 96;
+  --marker-border: 245 246 243;
+  --color-edge: 40 130 104;
+  --shadow-c: 0 0 0;
+  --wave-1: 60 200 160;
+  --wave-2: 20 100 80;
+  --wave-3: 130 245 208;
+  --hl-a: 0.08;
+}
+
+/* Світла тепла тема «Капучино»: кремовий фон, еспресо-текст, акцент терракота.
+   Контраст (WCAG 2.1 AA, перевірено розрахунком): текст до фону 11,9:1,
+   приглушений текст 6,5:1, акцент до фону 5,1:1, білий на акценті 5,7:1,
+   золото до поверхні 5,7:1, рамки полів до фону 3,8:1. */
+[data-theme="cappuccino"] {
+  --color-bg: 246 238 227;
+  --color-surface: 255 251 245;
+  --color-ink: 58 42 32;
+  --color-ink-soft: 104 80 63;
+  --color-accent: 168 69 44;
+  --color-accent-soft: 244 223 209;
+  --color-accent-dark: 122 46 26;
+  --color-gold: 138 90 18;
+  --color-line: 230 216 199;
+  --color-line-strong: 140 116 97;
+  --color-star-on: 185 138 62;
+  --color-star-off: 230 216 199;
+  --marker-cafe: 168 69 44;
+  --marker-restaurant: 192 138 46;
+  --marker-bar: 124 63 88;
+  --marker-other: 104 80 63;
+  --marker-border: 246 238 227;
+  --color-edge: 122 46 26;
+  --shadow-c: 90 45 25;
+  --wave-1: 206 100 66;
+  --wave-2: 132 52 30;
+  --wave-3: 244 196 168;
+  --hl-a: 0.6;
+}
+/* text-red-600 на кремовому фоні дає лише 4,2:1 — темніший червоний (5,6:1) */
+[data-theme="cappuccino"] .text-red-600 {
+  color: rgb(185 28 28);
 }
 
 /* Контраст (WCAG 2.1 AA): плейсхолдери замість типового gray-400 Tailwind (~2,5:1),
@@ -83,7 +145,7 @@ body {
 }
 
 .leaflet-container {
-  font-family: "Golos Text", sans-serif;
+  font-family: "Wix Madefor Display Variable", system-ui, sans-serif;
   background: rgb(var(--color-bg));
 }
 
@@ -105,4 +167,271 @@ body {
 }
 .animate-heart-pop {
   animation: heart-pop 0.35s ease-out;
+}
+
+/* ---------- Об'єм ----------
+   Шарові м'які тіні (колір бере з теми, тож у темній вони чорні, а в «Капучино» —
+   теплі), світлий «блиск» по верхньому краю і хвилі на фоні з відтінків акценту. */
+.shadow-soft {
+  box-shadow: 0 1px 2px rgb(var(--shadow-c) / 0.1), 0 6px 14px rgb(var(--shadow-c) / 0.08),
+    inset 0 1px 0 rgb(255 255 255 / var(--hl-a));
+}
+.card-3d {
+  box-shadow: 0 2px 4px rgb(var(--shadow-c) / 0.06), 0 12px 26px rgb(var(--shadow-c) / 0.12),
+    0 32px 60px rgb(var(--shadow-c) / 0.12), inset 0 1px 0 rgb(255 255 255 / var(--hl-a));
+  transition: transform 0.2s ease;
+}
+@media (hover: hover) {
+  .card-3d:hover {
+    transform: translateY(-4px);
+  }
+  .card-3d:hover .go-chip {
+    transform: rotate(45deg);
+  }
+}
+.go-chip {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  width: 2.7rem;
+  height: 2.7rem;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--color-ink));
+  color: rgb(var(--color-bg));
+  box-shadow: 0 1px 2px rgb(var(--shadow-c) / 0.1), 0 6px 14px rgb(var(--shadow-c) / 0.08);
+  transition: transform 0.25s ease;
+}
+/* Кругла стрілка всередині кнопки «Знайти» */
+.cta-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 999px;
+  background: rgb(var(--color-surface));
+  color: rgb(var(--color-accent));
+  transition: transform 0.25s ease;
+}
+@media (hover: hover) {
+  .btn-press:not(:disabled):hover .cta-ico {
+    transform: translateX(2px);
+  }
+}
+
+.bg-waves {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 30rem;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.bg-waves > span {
+  position: absolute;
+  left: 50%;
+  width: max(150%, 1500px);
+  border-radius: 50%;
+}
+.bg-waves .w1 {
+  top: -684px;
+  height: 998px;
+  transform: translateX(-50%);
+  background: linear-gradient(180deg, rgb(var(--wave-1) / 0.4), rgb(var(--wave-3) / 0.12) 80%);
+  box-shadow: 0 30px 70px rgb(var(--wave-1) / 0.18);
+}
+.bg-waves .w2 {
+  top: -589px;
+  height: 950px;
+  transform: translateX(-62%);
+  background: linear-gradient(180deg, rgb(var(--wave-3) / 0.55), rgb(var(--wave-3) / 0.04) 85%);
+  box-shadow: 0 24px 60px rgb(var(--wave-1) / 0.14);
+}
+.bg-waves .w3 {
+  top: -760px;
+  height: 988px;
+  transform: translateX(-30%);
+  background: linear-gradient(180deg, rgb(var(--wave-2) / 0.28), rgb(var(--wave-1) / 0.04) 85%);
+}
+.dark .bg-waves .w1 {
+  background: linear-gradient(180deg, rgb(var(--wave-1) / 0.34), rgb(var(--wave-2) / 0.08) 80%);
+}
+.dark .bg-waves .w2 {
+  background: linear-gradient(180deg, rgb(var(--wave-3) / 0.22), rgb(var(--wave-3) / 0.02) 85%);
+}
+
+
+/* ---------- Мікро-анімації кнопок ----------
+   Ефекти адаптовані з uiverse.io (ліцензія MIT, автори вказані біля кожного) або
+   написані самостійно; усі беруть кольори зі змінних теми, тож однаково працюють у
+   світлій, темній і «Капучино». Ховер вмикається лише там, де він є
+   (@media hover), щоб на телефоні стан не «залипав» після тапу.
+   Для prefers-reduced-motion усе вимикається правилом вище. */
+
+/* 2. «Підйом»: чіпи легенько піднімаються і підсвічуються кольором акценту */
+.chip-lift {
+  transition: transform 0.18s ease, box-shadow 0.18s ease, color 0.18s ease, border-color 0.18s ease,
+    background-color 0.18s ease;
+}
+@media (hover: hover) {
+  .chip-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgb(var(--color-accent) / 0.18);
+  }
+}
+.chip-lift:active {
+  transform: translateY(0) scale(0.97);
+}
+
+/* 3. «Спалах» вибору: коли чіп стає активним, він коротко «підстрибує» */
+@keyframes chip-pop {
+  0% { transform: scale(0.92); }
+  60% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.chip-pop[aria-pressed="true"] {
+  animation: chip-pop 0.28s ease-out;
+}
+
+/* «Заливка»: контур, який на ховері заливається кольором акценту колом зсередини.
+   Адаптовано з uiverse.io, автор @gharsh11032000 (foolish-sloth-90), MIT.
+   Коло прив'язане до ширини кнопки (120% > діагоналі для будь-якої «таблетки»). */
+.btn-fill {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: transform 0.3s cubic-bezier(0.23, 1, 0.32, 1), box-shadow 0.3s ease, color 0.3s ease,
+    border-color 0.3s ease;
+}
+.btn-fill::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 120%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% -50%;
+  scale: 0;
+  z-index: -1;
+  background-color: rgb(var(--color-accent));
+  transition: scale 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+}
+@media (hover: hover) {
+  .btn-fill:not(:disabled):hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 18px rgb(var(--color-accent) / 0.35);
+  }
+  .btn-fill:not(:disabled):hover::before {
+    scale: 1;
+  }
+}
+.btn-fill:not(:disabled):active {
+  transform: scale(1);
+}
+
+/* «Об'ємна кнопка»: підіймається на ховері, «втискається» при натисканні.
+   Ідея з uiverse.io, автор @carlosepcc (heavy-emu-25), MIT; зроблено через
+   box-shadow, а не border, щоб розмір кнопки не стрибав. */
+.btn-press {
+  box-shadow: 0 4px 0 rgb(var(--color-edge));
+  transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.15s ease, background-color 0.15s ease;
+}
+@media (hover: hover) {
+  .btn-press:not(:disabled):hover {
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 rgb(var(--color-edge));
+    filter: brightness(1.08);
+  }
+}
+.btn-press:not(:disabled):active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgb(var(--color-edge));
+  filter: brightness(0.92);
+}
+.btn-press:disabled {
+  box-shadow: none;
+}
+
+/* Лінія перед текстом посилання росте вліво на ховері і не зсуває сусідів.
+   Адаптовано з uiverse.io, автор @portseif (popular-octopus-83), MIT. */
+.link-line {
+  position: relative;
+}
+.link-line::before {
+  content: "";
+  position: absolute;
+  right: 100%;
+  top: 50%;
+  height: 1px;
+  width: 0;
+  margin-right: 0.5rem;
+  background: currentColor;
+  transition: width 0.42s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+@media (hover: hover) {
+  .link-line:hover::before {
+    width: 2rem;
+  }
+}
+.link-line:focus-visible::before {
+  width: 2rem;
+}
+
+/* «Нагору»: кругла кнопка зі стрілкою, що на ховері розтягується в таблетку з підписом.
+   Адаптовано з uiverse.io, автор @vinodjangid07 (afraid-falcon-17), MIT. */
+.back-to-top {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 40;
+  width: 3rem;
+  height: 3rem;
+  border: none;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+  background-color: rgb(var(--color-accent));
+  color: rgb(var(--color-surface));
+  box-shadow: 0 0 0 4px rgb(var(--color-accent) / 0.25);
+  transition: width 0.3s ease, background-color 0.3s ease;
+}
+.back-to-top svg {
+  width: 14px;
+  fill: currentColor;
+  transition: transform 0.3s ease;
+}
+.back-to-top__label {
+  position: absolute;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(100%);
+  transition: transform 0.3s ease, opacity 0.3s ease;
+}
+@media (hover: hover) {
+  .back-to-top:hover,
+  .back-to-top:focus-visible {
+    width: 8.5rem;
+    background-color: rgb(var(--color-accent-dark));
+    color: rgb(var(--color-surface));
+  }
+  .back-to-top:hover svg,
+  .back-to-top:focus-visible svg {
+    transform: translateY(-250%);
+  }
+  .back-to-top:hover .back-to-top__label,
+  .back-to-top:focus-visible .back-to-top__label {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }

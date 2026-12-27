@@ -25,8 +25,10 @@ export default {
         line: withOpacity("--color-line"),
       },
       fontFamily: {
-        display: ["Literata", "serif"],
-        body: ["Golos Text", "sans-serif"],
+        // Заголовки й основний текст — Wix Madefor Display, акцентні слова — курсивний Playfair Display
+        display: ['"Wix Madefor Display Variable"', "system-ui", "sans-serif"],
+        body: ['"Wix Madefor Display Variable"', "system-ui", "sans-serif"],
+        accent: ['"Playfair Display Variable"', "Georgia", "serif"],
       },
     },
   },

@@ -125,7 +125,7 @@ export default function AdminPanel() {
           onSubmit={handleUnlock}
           className="bg-surface border border-line rounded-2xl p-8 max-w-sm w-full flex flex-col gap-4"
         >
-          <h1 className="font-display italic text-2xl text-ink text-center">Адмінка</h1>
+          <h1 className="font-display font-bold text-2xl text-ink text-center">Адмінка</h1>
           <input
             type="password"
             value={keyInput}
@@ -154,7 +154,7 @@ export default function AdminPanel() {
   return (
     <div className="min-h-screen px-6 py-10 max-w-3xl mx-auto flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-display italic text-2xl sm:text-3xl text-ink">Адмінка закладів</h1>
+        <h1 className="font-display font-bold text-2xl sm:text-3xl text-ink">Адмінка закладів</h1>
         <button
           onClick={handleLogout}
           className="font-body text-sm text-ink-soft hover:text-ink"
