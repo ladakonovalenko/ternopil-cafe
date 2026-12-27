@@ -13,10 +13,12 @@ const TERNOPIL_CENTER = [49.5535, 25.5948];
 // для зірок), дві нові підібрані в тому ж стриманому дусі, щоб не ламати
 // загальний вигляд.
 const CATEGORY_COLORS = {
-  "кав'ярня": "#2B6C5E", // акцентний теал сайту
-  ресторан: "#B98A3E", // той самий золотий, що й зірки рейтингу
-  бар: "#7C3F58", // приглушений винний
-  інше: "#5B6660", // ink-soft
+  // Значення беруться зі змінних поточної теми (index.css), тож маркери
+  // міняють колір разом із темою без перемальовування.
+  "кав'ярня": "rgb(var(--marker-cafe))", // акцент теми
+  ресторан: "rgb(var(--marker-restaurant))", // золотий, як зірки рейтингу
+  бар: "rgb(var(--marker-bar))", // приглушений винний
+  інше: "rgb(var(--marker-other))",
 };
 
 function iconForCategory(category) {
@@ -25,7 +27,7 @@ function iconForCategory(category) {
     className: "",
     html: `<div style="
       width: 14px; height: 14px; border-radius: 999px;
-      background: ${color}; border: 2px solid #F5F6F3;
+      background: ${color}; border: 2px solid rgb(var(--marker-border));
       box-shadow: 0 1px 3px rgba(0,0,0,0.3);
     "></div>`,
     iconSize: [14, 14],
@@ -60,9 +62,9 @@ export default function MapView({ venues, onSelect, emptyLabel, focusVenueId = n
         return L.divIcon({
           html: `<div style="
             width: 34px; height: 34px; border-radius: 999px;
-            background: #2B6C5E; color: #F5F6F3; border: 2px solid #F5F6F3;
+            background: rgb(var(--marker-cafe)); color: rgb(var(--marker-border)); border: 2px solid rgb(var(--marker-border));
             display: flex; align-items: center; justify-content: center;
-            font-family: 'Golos Text', sans-serif; font-size: 13px; font-weight: 600;
+            font-family: 'Wix Madefor Display Variable', system-ui, sans-serif; font-size: 13px; font-weight: 600;
             box-shadow: 0 1px 4px rgba(0,0,0,0.35);
           ">${count}</div>`,
           className: "",
@@ -91,8 +93,8 @@ export default function MapView({ venues, onSelect, emptyLabel, focusVenueId = n
         const marker = L.marker([venue.lat, venue.lng], {
           icon: iconForCategory(venue.category),
         }).bindPopup(
-          `<strong style="font-family: 'Golos Text', sans-serif;">${escapeHtml(venue.name)}</strong>` +
-            `<br/><span style="font-family: 'Golos Text', sans-serif; color:#5B6660;">${escapeHtml(
+          `<strong style="font-family: 'Wix Madefor Display Variable', system-ui, sans-serif;">${escapeHtml(venue.name)}</strong>` +
+            `<br/><span style="font-family: 'Wix Madefor Display Variable', system-ui, sans-serif; color:#5B6660;">${escapeHtml(
               CATEGORY_KEY[venue.category] ? t(CATEGORY_KEY[venue.category]) : venue.category
             )}</span>`
         );

@@ -59,7 +59,7 @@ export default function ReviewItem({ review, venueId, onChanged }) {
               onClick={() => setRating(n)}
               aria-label={t("reviewForm.starLabel", { n })}
               className="text-xl leading-none transition-transform hover:scale-110"
-              style={{ color: n <= rating ? "#B98A3E" : "#DFE3DD" }}
+              style={{ color: n <= rating ? "rgb(var(--color-star-on))" : "rgb(var(--color-star-off))" }}
             >
               ★
             </button>

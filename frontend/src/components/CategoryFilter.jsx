@@ -25,11 +25,12 @@ export default function CategoryFilter({ active, onChange }) {
     <div className="flex flex-wrap justify-center gap-2 px-6">
       <button
         onClick={() => onChange([])}
-        className={`font-body text-sm px-4 py-2 rounded-full border transition-colors
+        aria-pressed={active.length === 0}
+        className={`font-body text-sm font-semibold px-4 py-2 rounded-full btn-fill chip-pop shadow-soft
           ${
             active.length === 0
-              ? "bg-accent text-surface border-accent"
-              : "bg-transparent text-ink-soft border-line hover:border-accent hover:text-accent"
+              ? "bg-ink text-bg dark:bg-accent dark:text-surface"
+              : "bg-surface text-ink hover:text-surface"
           }`}
       >
         {t("categoryFilter.all")}
@@ -41,11 +42,11 @@ export default function CategoryFilter({ active, onChange }) {
             key={value}
             onClick={() => toggle(value)}
             aria-pressed={isActive}
-            className={`font-body text-sm px-4 py-2 rounded-full border transition-colors
+            className={`font-body text-sm font-semibold px-4 py-2 rounded-full btn-fill chip-pop shadow-soft
               ${
                 isActive
-                  ? "bg-accent text-surface border-accent"
-                  : "bg-transparent text-ink-soft border-line hover:border-accent hover:text-accent"
+                  ? "bg-ink text-bg dark:bg-accent dark:text-surface"
+                  : "bg-surface text-ink hover:text-surface"
               }`}
           >
             {t(key)}

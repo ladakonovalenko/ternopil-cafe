@@ -3,7 +3,8 @@ export const translations = {
   "hero.proposeVenue": { uk: "Запропонувати заклад →", en: "Suggest a venue →" },
   "hero.supportProject": { uk: "☕ Підтримати проєкт", en: "☕ Support the project" },
   "hero.tagline": { uk: "Тернопіль · заклади від людей", en: "Ternopil · venues from locals" },
-  "hero.headline": { uk: "Куди підеш сьогодні?", en: "Where are you going today?" },
+  // Слово між зірочками виділяється курсивним акцентним шрифтом
+  "hero.headline": { uk: "Куди *підеш* сьогодні?", en: "Where are you *going* today?" },
   "hero.searchPlaceholder": {
     uk: "Наприклад: тиха кав'ярня в центрі",
     en: "For example: a quiet café downtown",
@@ -167,8 +168,11 @@ export const translations = {
     en: "This venue is no longer available — it may have been removed.",
   },
   "app.gotIt": { uk: "Зрозуміло", en: "Got it" },
-  "app.themeToLight": { uk: "Увімкнути світлу тему", en: "Switch to light theme" },
-  "app.themeToDark": { uk: "Увімкнути темну тему", en: "Switch to dark theme" },
+  "app.backToTop": { uk: "Нагору", en: "Back to top" },
+  "app.themeGroup": { uk: "Тема сайту", en: "Site theme" },
+  "app.theme.light": { uk: "Світла тема", en: "Light theme" },
+  "app.theme.dark": { uk: "Темна тема", en: "Dark theme" },
+  "app.theme.cappuccino": { uk: "Тема «Капучино»", en: "Cappuccino theme" },
 };
 
 // Мапа "значення категорії в базі" → ключ перекладу. Значення в базі

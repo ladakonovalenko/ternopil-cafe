@@ -13,6 +13,20 @@
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#2B6C5E" />
+    <!-- Застосовуємо збережену тему до першого малювання, щоб не мигала світла. Логіка та сама, що в src/theme.js. -->
+    <script>
+      (function () {
+        try {
+          var t = localStorage.getItem("ternopilcafes_theme");
+          if (t !== "light" && t !== "dark" && t !== "cappuccino") {
+            t = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+          }
+          document.documentElement.setAttribute("data-theme", t);
+          if (t === "dark") document.documentElement.classList.add("dark");
+          if (t === "cappuccino") document.querySelector('meta[name="theme-color"]').setAttribute("content", "#A8452C");
+        } catch (e) {}
+      })();
+    </script>
 
     <!-- Open Graph (прев'ю при поширенні в Telegram/соцмережах) -->
     <meta property="og:type" content="website" />
@@ -22,12 +36,7 @@
     <meta property="og:url" content="https://ternopilcafes.com/" />
     <meta name="twitter:card" content="summary_large_image" />
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,300;0,7..72,400;0,7..72,500;0,7..72,600;1,7..72,300;1,7..72,400;1,7..72,500&family=Golos+Text:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+    <!-- Шрифти (Wix Madefor Display, Playfair Display) підключені через @fontsource у src/main.jsx — без запитів до Google -->
   </head>
   <body class="bg-bg text-ink font-body">
     <div id="root"></div>
