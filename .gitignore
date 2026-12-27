@@ -33,3 +33,12 @@ ml/STUDY_GUIDE.md
 venv/
 ml/EVAL_GUIDE.md
 ml/DEV_RUN_GUIDE.md
+
+# LLM-judge evaluation: raw answers, labels and judge outputs stay local
+ml/eval/llm_judge/answers*.jsonl
+ml/eval/llm_judge/human_labels*.json
+ml/eval/llm_judge/judge_results_*.json
+ml/eval/llm_judge/disagreements_*.md
+ml/eval/llm_judge/synthetic_answers.jsonl
+ml/eval/llm_judge/synthetic_truth.json
+ml/LLM_JUDGE_GUIDE.md
